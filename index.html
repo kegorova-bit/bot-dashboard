@@ -423,7 +423,7 @@ table.ex-mt tfoot td{font-weight:700;background:rgba(15,184,184,.10);border-top:
 .ex-pl{display:inline-block;white-space:nowrap;margin-top:6px;font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;padding:3px 10px;border-radius:999px;border:1px solid;}
 .ex-est{font-family:var(--font);font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:1px;}
 .ex-rw.y4{grid-template-columns:150px minmax(0,1fr) 120px 220px;}
-.ex-bb.big{height:42px;margin-top:14px;}
+.ex-bb.big{height:42px;margin-top:28px;}
 .ex-bb.big i{font-style:normal;display:flex;align-items:center;justify-content:flex-end;min-width:2px;}
 .ex-al{color:#fff;font-family:var(--mono);font-size:18px;font-weight:700;padding:0 14px;white-space:nowrap;}
 .ex-ab{position:absolute;left:0;top:-26px;color:var(--text);font-family:var(--mono);font-size:16px;font-weight:700;white-space:nowrap;}
@@ -433,6 +433,10 @@ table.ex-mt tfoot td{font-weight:700;background:rgba(15,184,184,.10);border-top:
 .ex-lg2{display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--text3);margin:12px 0 6px;}
 .ex-lg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;}
 .ex-lg2 b{color:var(--text2);}
+.ex-bl{position:relative;}
+.ex-pa{position:absolute;top:-28px;margin-right:8px;color:var(--amber);font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;}
+.ex-pm{position:absolute;transform:translateX(-50%);color:var(--amber);font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;top:0;}
+.ex-mk{display:inline-block;width:0;height:12px;border-left:3px solid var(--amber);margin-right:6px;vertical-align:-2px;}
 details.ex-rc{margin-top:14px;font-size:12px;color:var(--text3);}
 details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
 @media (max-width:1100px){.ex-rw,.ex-rw.y4{grid-template-columns:1fr 1fr;}.ex-rw.hd{display:none;}}
@@ -483,7 +487,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
   <div id="sv-exec" class="sub-view active">
    <div class="ex-wrap">
     <div class="ex-top">
-      <div><div class="ex-ttl">2026 Revenue &amp; Profitability</div><div class="ex-sub">YTD performance through the last confirmed month.</div></div>
+      <div><div class="ex-ttl">2026 Revenue &amp; Profitability</div><div class="ex-sub">YTD to date: revenue invoiced up to today; expenses at forecast until confirmed by accounting.</div></div>
       <div class="ex-ctl"><span class="ytd-chip" id="ex_chip">YTD 2026</span>
         <div class="ex-seg" id="ex_seg"><button class="on" data-m="ytd" onclick="exSetMode('ytd')">Actuals vs YTD Forecast</button><button data-m="fy" onclick="exSetMode('fy')">Actuals vs Full-Year Target</button></div></div>
     </div>
@@ -494,8 +498,8 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       <div class="ex-eq" style="margin-top:14px;"><div id="ex_mix"></div><div style="position:relative;height:250px;"><canvas id="ex_ch_split"></canvas></div></div>
       <div class="ex-lg" id="ex_split_lg"></div></div>
     <div class="ex-eq">
-      <div class="ex-pan"><div class="ex-t">Monthly Revenue — Actual vs Forecast</div><div class="ex-s">Solid teal = completed months · dashed blue outline = forecast.</div><div style="position:relative;height:270px;margin-top:10px;"><canvas id="ex_ch_rev"></canvas></div></div>
-      <div class="ex-pan"><div class="ex-t">Monthly Operating Profit — Actual vs Forecast</div><div class="ex-s">Green = profit, coral = loss (completed months) · dashed blue outline = forecast.</div><div style="position:relative;height:270px;margin-top:10px;"><canvas id="ex_ch_op"></canvas></div></div>
+      <div class="ex-pan"><div class="ex-t">Monthly Revenue — Actual vs Forecast</div><div class="ex-s">Solid teal = months with invoiced revenue · dashed blue outline = forecast.</div><div style="position:relative;height:270px;margin-top:10px;"><canvas id="ex_ch_rev"></canvas></div></div>
+      <div class="ex-pan"><div class="ex-t">Monthly Operating Profit — Actual vs Forecast</div><div class="ex-s">Green = profit, coral = loss (months with invoiced revenue) · dashed blue outline = forecast.</div><div style="position:relative;height:270px;margin-top:10px;"><canvas id="ex_ch_op"></canvas></div></div>
     </div>
     <div class="ex-pan"><div class="ex-t">Monthly Performance — Actual vs Forecast</div><div class="ex-s">Completed months show actual vs forecast; future months show forecast only.</div><div style="overflow-x:auto;"><table class="ex-mt" id="ex_mt"></table></div><div id="ex_mt_note" style="font-size:12px;color:var(--text3);margin-top:12px;line-height:1.5;"></div></div>
     <div class="ex-pan"><div class="ex-t">Key Management Takeaways</div><div class="ex-take" id="ex_take"></div></div>
@@ -506,7 +510,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
   <div class="slabel"><span>2026 Financials</span> — Revenue & Profitability</div>
   <div class="card accent mb">
     <div class="ch">
-      <div><div class="ctitle">Revenue, Expenses & Operating Profit — 2026 Actual (YTD)</div><div class="csub">No incentives. Revenue (YTD), Expenses and Op Profit (actuals up to last closed month, forecast current month).</div></div>
+      <div><div class="ctitle">Revenue, Expenses & Operating Profit — 2026 Actual (YTD)</div><div class="csub">No incentives. Revenue = invoiced to date (updated live). Expenses = confirmed actuals; until accounting confirms a month, its forecast is used (marked est.).</div></div>
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div class="scr">
           <div class="sc t"><div class="slb" id="sc_rA_label">Revenue YTD</div><div class="sv t" id="sc_rA">—</div></div>
@@ -532,7 +536,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
     <div class="ch">
       <div>
         <div class="ctitle">Sales — Actual vs Forecast · Full Year 2026</div>
-        <div class="csub">Variance on completed months only</div>
+        <div class="csub">Variance on months with invoiced revenue</div>
       </div>
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div class="scr">
@@ -586,7 +590,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
   <div class="cf-head">
     <div>
       <div class="cf-title">YTD Analysis</div>
-      <div class="cf-subtitle">Year to date, through the last confirmed month</div>
+      <div class="cf-subtitle">Year to date: revenue invoiced up to today; expenses at forecast until confirmed by accounting</div>
     </div>
     <div class="cf-asof"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>YTD 2026</span></div>
   </div>
@@ -598,7 +602,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
         <div style="flex:1;min-width:0;">
           <div class="cf-sec-t">YTD Actuals vs Full Year Target</div>
           <div class="cf-sec-s" style="display:block;margin-top:3px;">YTD actuals as a % of full-year target · based on static budget forecast (v0) · <span style="color:var(--amber);font-weight:700;">▍</span> = expected pace (<span id="yc_pace_txt">—</span> of the year complete)</div>
-          <div class="cf-sec-s" style="display:block;margin-top:2px;">No incentives. Revenue (YTD), Expenses and Op Profit (actuals up to last closed month, forecast current month).</div>
+          <div class="cf-sec-s" style="display:block;margin-top:2px;">No incentives. Revenue = invoiced to date (updated live). Expenses = confirmed actuals; until accounting confirms a month, its forecast is used (marked est.).</div>
         </div>
         <div class="ytd-chip">YTD 2026</div>
       </div>
@@ -616,8 +620,8 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
         <div class="cf-ic" style="width:46px;height:46px;background:rgba(99,179,237,.16);"><svg viewBox="0 0 24 24" style="stroke:#63b3ed;"><path d="M5 20V11M12 20V5M19 20v-7"/></svg></div>
         <div style="flex:1;min-width:0;">
           <div class="cf-sec-t">YTD Actuals vs YTD Forecast</div>
-          <div class="cf-sec-s" style="display:block;margin-top:3px;">To the last completed month · progress = actual as % of forecast for the same period · adjusted budget forecast (BudgetF)<span id="ytdv_src_note"></span></div>
-          <div class="cf-sec-s" style="display:block;margin-top:2px;">No incentives. Revenue (YTD), Expenses and Op Profit (actuals up to last closed month, forecast current month).</div>
+          <div class="cf-sec-s" style="display:block;margin-top:3px;">Months with invoiced revenue · progress = actual as % of forecast for the same period · dynamic forecast (Budget 2026F — a month's forecast is replaced by its actual once released)<span id="ytdv_src_note"></span></div>
+          <div class="cf-sec-s" style="display:block;margin-top:2px;">No incentives. Revenue = invoiced to date (updated live). Expenses = confirmed actuals; until accounting confirms a month, its forecast is used (marked est.).</div>
         </div>
         <div class="ytd-chip">YTD 2026</div>
       </div>
@@ -639,7 +643,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       <div class="cf-ic" style="width:46px;height:46px;background:rgba(34,211,238,.14);"><svg viewBox="0 0 24 24" style="stroke:#22d3ee;"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg></div>
       <div style="flex:1;min-width:0;">
         <div class="cf-sec-t">Revenue Split — Data Collection vs HAIVO</div>
-        <div class="cf-sec-s" style="display:block;margin-top:3px;">YTD actual revenue by business line · completed months only · shares add up to total YTD revenue</div>
+        <div class="cf-sec-s" style="display:block;margin-top:3px;">YTD actual revenue by business line · months with invoiced revenue only · shares add up to total YTD revenue</div>
       </div>
       <div class="ytd-chip">YTD 2026</div>
     </div>
@@ -682,7 +686,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
   <div class="cf-head">
     <div>
       <div class="cf-title">Expenses Analysis</div>
-      <div class="cf-subtitle">Year to date, through the last confirmed month</div>
+      <div class="cf-subtitle">Year to date: revenue invoiced up to today; expenses at forecast until confirmed by accounting</div>
     </div>
     <div class="cf-asof"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>YTD 2026</span></div>
   </div>
@@ -694,7 +698,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
         <div style="flex:1;min-width:0;">
           <div class="cf-sec-t">YTD Expenses vs Forecast</div>
           <div class="cf-sec-s" style="display:block;margin-top:3px;">Left: actual as % of the full-year forecast (<span style="color:var(--amber);font-weight:700;">▍</span> = expected pace, <span id="ec_pace_txt">—</span> of the year complete) · Right: actual as % of forecast for the same period (BudgetF)</div>
-          <div class="cf-sec-s" style="display:block;margin-top:2px;">No incentives. Revenue (YTD), Expenses and Op Profit (actuals up to last closed month, forecast current month).</div>
+          <div class="cf-sec-s" style="display:block;margin-top:2px;">No incentives. Revenue = invoiced to date (updated live). Expenses = confirmed actuals; until accounting confirms a month, its forecast is used (marked est.).</div>
         </div>
         <div class="ytd-chip">YTD 2026</div>
       </div>
@@ -1590,7 +1594,7 @@ const URLS = {
 const pv=v=>{if(!v)return 0;const s=v.trim().replace(/[\$,\s%]/g,'').replace(/\(/g,'-').replace(/\)/g,'');if(s===''||s==='-'||s.includes('#'))return 0;return parseFloat(s)||0;};
 const fmt=v=>{if(v==null)return'—';const a=Math.abs(v),s=v<0?'-':'';if(a>=1e6)return s+'$'+(a/1e6).toFixed(2)+'M';if(a>=1000)return s+'$'+(a/1000).toFixed(1)+'K';return s+'$'+a.toFixed(0);};
 const fN=v=>{const a=Math.abs(v),s=v<0?'-':'';if(a>=1000)return s+(a/1000).toFixed(1)+'K';return s+a.toFixed(0);};
-const fC=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString();
+const fC=v=>(Math.round(v)<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString();
 const fPct=(n,d)=>d?(n/Math.abs(d)*100).toFixed(1)+'%':'—';
 
 const parseCSV=text=>{const rows=[];let row=[],cur='',inQ=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){inQ=!inQ;}else if(c===','&&!inQ){row.push(cur);cur='';}else if((c==='\n'||c==='\r')&&!inQ){if(cur||row.length){row.push(cur);rows.push(row);}row=[];cur='';}else cur+=c;}if(cur||row.length){row.push(cur);rows.push(row);}return rows;};
@@ -1659,7 +1663,7 @@ async function loadAllData(){
     updateCfAsOf();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v181 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v187 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -1936,6 +1940,7 @@ function buildVarTable25(s25){
     vb.appendChild(tr);
   });
   const totVA=tRA-tRF;
+  (function(){const t=document.getElementById('vt'); if(!t) return; let n=document.getElementById('vt_note'); if(!n){n=document.createElement('div');n.id='vt_note';n.style.cssText='font-size:11px;color:var(--text3);margin-top:6px';t.insertAdjacentElement('afterend',n);} n.innerHTML=window._vtEst?'<span class="ex-est">est.</span> = expenses actual not yet confirmed by accounting; the forecast is used, so operating profit for that month is an estimate.':'';})();
   const tf=document.createElement('tfoot');
   const tvClass=totVA>=0?'pos':'neg';
   const tpClass=tPA>=0?'pos':'neg';
@@ -2061,13 +2066,15 @@ function buildVarTable(s26){
     const pF = r.pFp; // Op Profit Forecast, base incl pipeline — matches Revenue(F)'s own "incl pipeline" basis
     const pvar = r.done&&pF!=null?(r.pA-pF):null;
     const pvarp = r.done&&pF?(pvar/Math.abs(pF)*100).toFixed(0):null;
+    const estE = r.done && !r0.eA_raw; if(estE) window._vtEst=true;
+    const eTag = estE?' <span class="ex-est">est.</span>':'';
     tr.innerHTML=`<td>${MN[i]||i}'26${r.done?'':' <span style="color:var(--text3);font-size:10px">(F)</span>'}</td>
       <td>${r.done&&r.rA?fC(r.rA):'—'}</td><td>${fC(r.rF)}</td>
       <td class="${va!=null?(va>=0?'pos':'neg'):''}">${va!=null?fC(va):'—'}</td>
       <td class="${vp!=null?(va>=0?'pos':'neg'):''}">${vp!=null?(va>=0?'+':'')+vp+'%':'—'}</td>
-      <td class="${r.done?(r.pA>=0?'pos':'neg'):''}">${r.done&&r.pA?fC(r.pA):'—'}</td>
+      <td class="${r.done?(r.pA>=0?'pos':'neg'):''}">${r.done&&r.pA?fC(r.pA):'—'}${eTag}</td>
       <td>${pF!=null?fC(pF):'—'}</td>
-      <td class="${pvar!=null?(pvar>=0?'pos':'neg'):''}">${pvar!=null?fC(pvar):'—'}</td>
+      <td class="${pvar!=null?(pvar>=0?'pos':'neg'):''}">${pvar!=null?fC(pvar):'—'}${eTag}</td>
       <td class="${pvarp!=null?(pvar>=0?'pos':'neg'):''}">${pvarp!=null?(pvar>=0?'+':'')+pvarp+'%':'—'}</td>`;
     vb.appendChild(tr);
   });
@@ -2254,15 +2261,17 @@ function buildExpMonthlyTable(s26, bf){
   s26.forEach((r0,i)=>{
     const F = Math.abs(bf ? bf.eF[i] : r0.eF), A = r0.done ? Math.abs(r0.eA) : null;
     if(r0.done){tA+=A;tF+=F;}
-    const v = A!==null ? A-F : null, vp = (v!==null&&F) ? v/F*100 : null;
+    let v = A!==null ? A-F : null, vp = (v!==null&&F) ? v/F*100 : null;
+    const estE = r0.done && !r0.eA_raw; if(estE){ v=null; vp=null; window._expEst=true; }
     const good = v!==null && v<=0;           // spent less than forecast = favourable
     const tr=document.createElement('tr');
     tr.innerHTML=`<td>${MN[i]||i}'26${r0.done?'':' <span style="color:var(--text3);font-size:10px">(F)</span>'}</td>
-      <td>${A!==null&&A?fC(A):'—'}</td><td>${fC(F)}</td>
+      <td>${A!==null&&A?fC(A):'—'}${estE?' <span class="ex-est">est.</span>':''}</td><td>${fC(F)}</td>
       <td class="${v!==null?(good?'pos':'neg'):''}">${v!==null?(v>0?'+':'')+fC(v):'—'}</td>
       <td class="${vp!==null?(good?'pos':'neg'):''}">${vp!==null?(vp>0?'+':'')+vp.toFixed(0)+'%':'—'}</td>`;
     vb.appendChild(tr);
   });
+  (function(){let n=document.getElementById('vt_exp_note'); if(!n){n=document.createElement('div');n.id='vt_exp_note';n.style.cssText='font-size:11px;color:var(--text3);margin-top:6px';vt.insertAdjacentElement('afterend',n);} n.innerHTML=window._expEst?'<span class="ex-est">est.</span> = actual not yet entered in Staging (Expenses (A)); the forecast is shown and no variance is calculated until accounting confirms.':'';})();
   const tv=tA-tF, tg=tv<=0, tf=document.createElement('tfoot');
   tf.innerHTML=`<tr><td><strong>YTD Total</strong></td><td>${fC(tA)}</td><td>${fC(tF)}</td>
     <td class="${tg?'pos':'neg'}"><strong>${tv>0?'+':''}${fC(tv)}</strong></td>
@@ -2978,11 +2987,12 @@ function buildScenChart(){
   }
 
   // Scorecards
-  const negIdx = scenBal.findIndex((v,i)=>i>=Math.max(actualCount,winStart)&&i<=winEnd&&v<0);
+  const scenBalC = window._scenBal || scenBal;   // current month uses today's cash + remaining flows (same as the table)
+  const negIdx = scenBalC.findIndex((v,i)=>i>=Math.max(actualCount,winStart)&&i<=winEnd&&v<0);
   const scNeg  = document.getElementById('scen_neg');
   const scDec  = document.getElementById('scen_dec');
   const scDecLabel = document.getElementById('scen_dec_label');
-  const decVal = scenBal[Math.min(winEnd, scenBal.length-1)];
+  const decVal = scenBalC[Math.min(winEnd, scenBalC.length-1)];
   if(scNeg){scNeg.textContent=negIdx>=0?cash[negIdx].date:'None ✓';scNeg.className='sv '+(negIdx>=0?'r':'g'); const _nc=document.getElementById('scen_neg_card'); if(_nc) _nc.className='sc fr '+(negIdx>=0?'fr-r':'fr-g');}
   if(scDecLabel) scDecLabel.textContent = 'End of Period Balance ('+(L26[winEnd]||'')+')';
   if(scDec){
@@ -5017,22 +5027,26 @@ function buildExecView(){
           <div class="ex-bl"><span>$0</span><span class="ex-fl">Forecast ${fC(f)}</span></div></div>
         <div class="n sm">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${c};border-color:${c}">${pill}</span></div>
         <div class="sd" style="color:${c}">${fC(Math.abs(gap))}<small>${dir}</small><span class="ex-vp">${Math.abs(vp).toFixed(1)}% of forecast</span></div></div>`;};
-    mx.innerHTML=`<div class="ex-t">YTD Performance vs Forecast</div><div class="ex-s">Actual YTD financial performance compared with forecast for the same completed months.</div>
+    mx.innerHTML=`<div class="ex-t">YTD Performance vs Forecast</div><div class="ex-s">Actual YTD financial performance compared with forecast for the same months (a month counts once revenue is invoiced). Forecast = Budget 2026F (dynamic): once a month's actual is released, it replaces that month's forecast, so closed months show little or no variance.</div>
       <div class="ex-lg2"><span><i style="background:var(--teal)"></i>Filled bar = Actual YTD</span><span><i style="background:var(--bg3);border:1px solid var(--border2)"></i>Full track = Forecast YTD</span><span><b>%</b> = Actual as a share of forecast</span><span><b>Variance</b> = Difference between actual and forecast</span></div>
       <div class="ex-rw y4 hd"><div>Metric</div><div>Actual vs Forecast ($)</div><div style="text-align:right">Achievement</div><div style="text-align:right">Variance</div></div>
       ${row('Revenue',rA,rF,false,'var(--teal)')}${row('Expenses',eA,eF,true,'#63b3ed')}${row('Operating Profit',pA,pF,false,'var(--green)')}${rec}`;
   } else {
     const row=(m,a,t,isExp,c,c0)=>{
-      const p=t?a/Math.abs(t)*100:0;
+      const p=t?a/Math.abs(t)*100:0, rem=t-a, paceAmt=t*pace;
       const ahead=p>=pace*100;
       const sc=isExp?(ahead?'var(--coral)':'var(--amber)'):(ahead?'var(--green)':'var(--coral)');
       const pill=isExp?(ahead?'Over pace':'Under pace'):(ahead?'Ahead of pace':'Behind pace');
-      return `<div class="ex-rw"><div class="m" style="color:${c0}">${m}</div>
-        <div><div class="ex-bb"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${c}"></i><b style="left:${pace*100}%"></b></div><div class="ex-bl"><span>${isExp?'Budget used':'Achieved'} ${p.toFixed(1)}%</span><span style="color:var(--amber)">Expected pace ${paceTxt}</span></div></div>
-        <div class="n">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${sc};border-color:${sc}">${pill}</span></div><div class="n">${fC(t)}</div>
-        <div class="sd">${fC(t-a)}<small>${isExp?'remaining budget':'remaining to target'}</small></div></div>`;};
-    mx.innerHTML=`<div class="ex-t">Progress Against Full-Year Plan</div><div class="ex-s">YTD actual achievement versus annual targets and expected reporting-period pace.</div>
-      <div class="ex-rw hd" style="margin-top:10px"><div>Metric</div><div>Progress vs expected pace</div><div style="text-align:right">% of plan</div><div style="text-align:right">Full-year plan</div><div style="text-align:right">Remaining</div></div>
+      const fill=Math.max(0,Math.min(100,p)), short=fill<24;
+      const dir=isExp?(rem>=0?'budget remaining':'over budget'):(rem>=0?'remaining to target':'above target');
+      return `<div class="ex-rw y4"><div class="m" style="color:${c0}">${m}</div>
+        <div><div class="ex-bb big">${short?`<span class="ex-ab">${fC(a)}</span>`:''}<i style="width:${fill}%;background:${c}">${short?'':`<span class="ex-al">${fC(a)}</span>`}</i><b style="left:${pace*100}%"></b><span class="ex-pa" style="right:${100-pace*100}%">Expected pace ${fC(paceAmt)} ▸</span></div>
+          <div class="ex-bl"><span>$0</span><span class="ex-fl">${isExp?'Full-year budget':'Full-year target'} ${fC(t)}</span></div></div>
+        <div class="n sm">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${sc};border-color:${sc}">${pill}</span></div>
+        <div class="sd">${fC(Math.abs(rem))}<small>${dir}</small><span class="ex-vp">${(Math.abs(rem)/Math.abs(t||1)*100).toFixed(1)}% of ${isExp?'budget':'target'}</span></div></div>`;};
+    mx.innerHTML=`<div class="ex-t">Progress Against Full-Year Plan</div><div class="ex-s">YTD actual against annual targets and the expected pace (${nDone} of 12 months counted = ${paceTxt}; a month counts once revenue is invoiced). Targets and budget = original plan (Budget 2026F_v0, unchanged).</div>
+      <div class="ex-lg2"><span><i style="background:var(--teal)"></i>Filled bar = Actual YTD</span><span><i style="background:var(--bg3);border:1px solid var(--border2)"></i>Full track = Full-year target / budget</span><span><u class="ex-mk"></u>Amber marker = Expected pace</span><span><b>%</b> = Actual as a share of the full-year plan</span></div>
+      <div class="ex-rw y4 hd"><div>Metric</div><div>Actual vs Full-Year Plan ($)</div><div style="text-align:right">% of plan</div><div style="text-align:right">Remaining</div></div>
       ${row('Revenue',rA,fyR,false,'var(--teal)','var(--teal)')}${row('Expenses',eA,fyE,true,'#63b3ed','#63b3ed')}${row('Operating Profit',pA,fyP,false,pA>=0?'var(--green)':'var(--coral)','var(--green)')}${rec}`;
   }
   // Revenue composition
@@ -5114,9 +5128,10 @@ function saveScenDefault(){
     oblig:     document.getElementById('scen_obligations')?.value||'1',
     tax:       document.getElementById('scen_tax')?.value||'1',
     payroll:   document.getElementById('scen_payroll')?.value||'0',
-    workforce: document.getElementById('scen_workforce')?.value||'0.25'
+    workforce: document.getElementById('scen_workforce')?.value||'0.25',
+    period:    document.getElementById('scen_period')?.value||'2026'
   };
-  localStorage.setItem('scen_defaults', JSON.stringify(vals));
+  try{ localStorage.setItem('scen_defaults', JSON.stringify(vals)); }catch(e){}
   const note=document.getElementById('scen_default_note');
   if(note){note.textContent='Saved ✓';setTimeout(()=>note.textContent='',2000);}
 }
@@ -5132,6 +5147,7 @@ function loadScenDefaults(){
     set('scen_tax',        vals.tax);
     set('scen_payroll',    vals.payroll);
     set('scen_workforce',  vals.workforce);
+    { const per=document.getElementById('scen_period'); if(per && vals.period && [...per.options].some(o=>o.value===vals.period)) per.value=vals.period; }
     const note=document.getElementById('scen_default_note');
     if(note) note.textContent='Default loaded';
     setTimeout(()=>{const n=document.getElementById('scen_default_note');if(n)n.textContent='';},2000);
@@ -5345,7 +5361,7 @@ function buildSnapshot(){
       const mh=ms.map((m,ix)=>`<th class="n">${m.toLocaleDateString('en-GB',{month:'short'})}${ix===2?' (to date)':''}</th>`).join('');
       { const mp=el('snp_mon_panel'); if(mp) mp.style.display='block'; }
       el('snp_out_mon').innerHTML=`<table class="snp-t"><thead><tr><th>Category</th>${mh}</tr></thead><tbody>${mrows}</tbody><tfoot><tr><td>Total</td>${tot.map(v=>`<td class="n">${fC(v)}</td>`).join('')}</tr></tfoot></table>`;
-      el('snp_out_sub').innerHTML=`Total cash out = collections ${fC(collTot)} + cash fall ${fC(Math.abs(chg))}. Safe payments come from the safe ledger (everything after the ${fC(window._posPrev?window._posPrev.safe:prev)} safe balance on ${dd(start)}); undated ledger rows are counted in the current month.`;
+      el('snp_out_sub').innerHTML=`${chg>=0?`Cash rose ${fC(chg)} even though collections were ${fC(collTot)}, so net other outflows = collections − rise = ${fC(totalOut)}`:`Total cash out = collections ${fC(collTot)} + cash fall ${fC(Math.abs(chg))}`}. Safe payments come from the safe ledger (everything after the ${fC(window._posPrev?window._posPrev.safe:prev)} safe balance on ${dd(start)}); undated ledger rows are counted in the current month.`;
       const notes=[];
       if(diff>1) notes.push(`The safe ledger balance (${fC(ledBal)}) is ${fC(diff)} below the safe figure used for total cash (${fC(dbSafe)}) — payments entered in the ledger but not yet in DB1. Total cash will fall by that amount once DB1 is updated.`);
       if(bank<0 || bank>15000) notes.push(`<span style="color:var(--amber);">The "paid from banks" remainder (${fC(bank)}) looks off — check that collections dated after ${dd(start)} in the invoice tracker were really received after that date (money already in the baseline cash must not be counted again).</span>`);
