@@ -984,6 +984,10 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       </div>
     </div>
 
+  <div class="card mb" id="pend_card" style="display:none;border-color:rgba(245,166,35,.35);">
+    <div class="ctitle" style="margin-bottom:10px;">Unconfirmed months — what is paid and what is still to pay</div>
+    <div id="pend_body"></div>
+  </div>
   <!-- Scenario detail table -->
   <!-- Scenario Builder -->
   <div class="card mb" style="border-color:rgba(15,184,184,.28);">
@@ -1587,6 +1591,7 @@ const URLS = {
   db1:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1289407979&single=true&output=csv',
   invoices: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1097401785&single=true&output=csv',
   cfa:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=286140871&single=true&output=csv',
+  cffFrozen: '',   // optional: published CSV link of the frozen CF_f copy (values-only snapshot taken before a month is set to Actual)
   cff:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1467204008&single=true&output=csv',
   budBase:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=444496913&single=true&output=csv',
   budFcst:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1352150871&single=true&output=csv',
@@ -1655,6 +1660,7 @@ async function loadAllData(){
     const[stRows,cashRows,revRows,db1Rows,invRows,cffRows,budBaseRows,budFcstRows]=await Promise.all([fetchCSV(URLS.staging),fetchCSV(URLS.cash),fetchCSV(URLS.revenues),fetchCSV(URLS.db1),fetchCSV(URLS.invoices),fetchCSV(URLS.cff),fetchCSV(URLS.budBase),fetchCSV(URLS.budFcst)]);
     window._cfaRows = await fetchCSV(URLS.cfa).catch(()=>null);   // CF_a line-by-line actuals (optional — cash rules are skipped if unavailable)
     window._cffRowsRaw = cffRows;
+    window._cffFrozenRows = URLS.cffFrozen ? await fetchCSV(URLS.cffFrozen).catch(()=>null) : null;
     processStaging(stRows);
     processCash(cashRows);
     processRevenues(revRows);
@@ -1668,7 +1674,7 @@ async function loadAllData(){
     updateCfAsOf();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v188 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v189 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -2371,15 +2377,17 @@ function applyCashRules(cash){
     const released=/^actual/i.test(flag);                                   // accounts released → no more estimates
     const lab=(rows,l)=>rows.slice(18,48).find(r=>(r[0]||'').toString().trim()==='Cash Out' && (r[3]||'').toString().trim()===l);
     const val=(rows,l)=>{const r=lab(rows,l);return r?Math.abs(pv(r[colIdx]))||0:0;};
+    const fz=(window._cffFrozenRows&&window._cffFrozenRows.length)?window._cffFrozenRows:null;   // frozen forecast, if provided
+    const fval=(l)=>fz?val(fz,l):val(cff,l);
     const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     // Rule 2 — estimates (only until the month is marked Actual in CF_f row 2)
     const lines=['Services and other','Subscriptions OP','Subscriptions BD','Communication','Interest'];
     const est=[]; let estTotal=0;
-    if(!released) lines.forEach(l=>{ const a=val(cfa,l), f=val(cff,l); if(a===0 && f>0){ est.push({line:l,amt:f}); estTotal+=f; } });
+    if(!released) lines.forEach(l=>{ const a=val(cfa,l), f=fval(l); if(a===0 && f>0){ est.push({line:l,amt:f}); estTotal+=f; } });
     // Rule 1 — unpaid salaries roll into next month. Applies before AND after release.
     // Baseline = CF_f payroll while it is still a forecast; once the sheet overwrites it with the actual,
     // fall back to the static plan block in CF_f ("Forecast STATIC") so the gap does not disappear.
-    const payA=val(cfa,'Payroll'); let payF=val(cff,'Payroll'), payBase='forecast';
+    const payA=val(cfa,'Payroll'); let payF=fval('Payroll'), payBase=fz?'frozen':'forecast';
     if(!(payF>payA)){
       const hi=cff.findIndex(r=>(r[3]||'').toString().trim()==='Line Item' && (r[colIdx]||'').toString().replace(/\s/g,'').indexOf(MN[m]+"'26")===0);
       if(hi>0){ const pr=cff.slice(hi+1,hi+30).find(r=>(r[3]||'').toString().trim()==='Payroll'); if(pr){ payF=Math.abs(pv(pr[colIdx]))||0; payBase='plan'; } }
@@ -3349,16 +3357,16 @@ function buildScenChart(){
       // Current-month split cell: ACTUAL is the headline (larger, bold, full-contrast); FORECAST is the
       // secondary reference line (smaller, lighter, colour-coded) — what has really happened matters more
       // than what was projected, so it carries the visual weight.
+      // Open month: ONE number per column — the full-month forecast. What is already paid / still to pay
+      // is shown in the "Nov & Dec — paid vs still to pay" panel above this table.
       var splitCell = function(actualTxt, fcstTxt, fcstColor, actualColor, actualLbl){
-        return '<div style="line-height:1.45;">'
-          +'<div><span style="font-size:9px;color:var(--text3);">'+(actualLbl||'Actual')+': </span>'
-          +'<span style="font-size:14px;font-weight:700;color:'+(actualColor||'var(--text)')+';">'+actualTxt+'</span></div>'
-          +'<div><span style="font-size:9px;color:var(--text3);">Forecast: </span>'
-          +'<span style="font-size:10.5px;font-weight:500;color:'+(fcstColor||'var(--teal)')+';opacity:.85;">'+fcstTxt+'</span></div>'
-          +'</div>';
+        return '<div style="line-height:1.4;"><span style="font-weight:700;color:'+(fcstColor||'var(--text)')+';">'+fcstTxt+'</span>'
+          +(actualLbl==='Today'?'<div style="font-size:9px;color:var(--text3);">cash today '+actualTxt+'</div>':'')+'</div>';
       };
-      var typeLabel = isCurrentMo ? 'ACTUAL + SCEN' : (ia?'ACTUAL':'FORECAST');
-      var typeColor = isCurrentMo ? 'var(--amber)' : (ia?'var(--teal)':'var(--amber)');
+      var _cr = window._cashRules;
+      var estTag = (_cr && i===_cr.m && _cr.estTotal) ? ' <span class="ex-est">est.</span>' : '';
+      var typeLabel = isCurrentMo ? 'OPEN MONTH · FORECAST' : ((_cr && i===_cr.m) ? 'ACTUAL · ACCOUNTS PENDING' : (ia?'ACTUAL':'FORECAST'));
+      var typeColor = (isCurrentMo || (_cr && i===_cr.m)) ? 'var(--amber)' : (ia?'var(--teal)':'var(--amber)');
       tr.innerHTML=td(t_L26[i]||i,'','text-align:left;font-family:var(--font)')
         +td(typeLabel,'','font-size:10px;color:'+typeColor)
         +td(isCurrentMo && mo_fcst
@@ -3371,13 +3379,13 @@ function buildScenChart(){
               : fC(ti),'','font-weight:600')
         +td((isCurrentMo && mo_fcst)
               ? splitCell(fC(c_cash.cOA_op||0), fC(mo_fcst.baseOut), 'var(--coral)', 'var(--coral)')
-              : (ia?fC(c_cash.cOA_op||0):fC(baseOutV)), (isCurrentMo && mo_fcst)?'':'neg')
+              : (ia?fC(c_cash.cOA_op||0)+estTag:fC(baseOutV)), (isCurrentMo && mo_fcst)?'':'neg')
         +td(loanV?'-'+fC(Math.abs(loanV)):'—','','color:var(--coral)')
         +td(taxV?'-'+fC(Math.abs(taxV)):'—','','color:var(--coral)')
         +td(payV?fC(payV):'—','pos')
         +td((isCurrentMo&&mo_fcst)?fC(mo_fcst.workforceBase):(ia?fC(c_cash.wfAct||0):fC(wfBaseTbl)),'','color:var(--text2)')
         +td((workV>=0?'+':'-')+fC(Math.abs(workV)),'',workV>0?'color:var(--green)':(workV<0?'color:var(--coral)':'color:var(--text3)'))
-        +td((isCurrentMo && mo_fcst) ? splitCell(fC(co), fC(coDisplay), 'var(--coral)', 'var(--coral)') : fC(coDisplay), (isCurrentMo && mo_fcst)?'':'neg')
+        +td((isCurrentMo && mo_fcst) ? splitCell(fC(co), fC(coDisplay), 'var(--coral)', 'var(--coral)') : fC(coDisplay)+(ia&&!isCurrentMo?estTag:''), (isCurrentMo && mo_fcst)?'':'neg')
         +td((isCurrentMo && mo_fcst) ? splitCell(fC(nt), fC(ntDisplay), ntDisplay>=0?'var(--green)':'var(--coral)', nt>=0?'var(--green)':'var(--coral)') : fC(ntDisplay), (isCurrentMo && mo_fcst)?'':(ntDisplay>=0?'pos':'neg'))
         +td(isCurrentMo
               ? splitCell(fC(todayCash!=null?todayCash:bv), fC(bvDisplay), (bvDisplay<0?'var(--coral)':'var(--teal)'), ((todayCash!=null?todayCash:bv)<0?'var(--coral)':'var(--text)'), todayCash!=null?'Today':'Actual')
@@ -3405,6 +3413,61 @@ function buildScenChart(){
         +'<td class="'+(fb<0?'neg':'pos')+'"><strong>'+fC(fb)+'</strong></td></tr>';
     }
   }
+  try{ buildPendingMonths(); }catch(e){ console.warn('pending panel skipped', e); }
+}
+
+// ── "Nov & Dec — paid vs still to pay" panel (latest closed month with pending accounts + the open month) ──
+function buildPendingMonths(){
+  const card=document.getElementById('pend_card'), box=document.getElementById('pend_body'); if(!card||!box) return;
+  const cr=window._cashRules, cfa=window._cfaRows, cff=window._cffRowsRaw, cash=window._cash||[], sm=window._scenMonthly||[];
+  const now=new Date(), mCur=(now.getFullYear()-2026)*12+now.getMonth();      // open month index
+  const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  if(!cfa||!cff||mCur<1||mCur>11||!sm[mCur]||!sm[mCur].fcst){ card.style.display='none'; return; }
+  const mPrev=mCur-1, fz=(window._cffFrozenRows&&window._cffFrozenRows.length)?window._cffFrozenRows:null;
+  const readLines=(rows,idx)=>{ const o={}; rows.slice(18,48).forEach(r=>{ if((r[0]||'').toString().trim()==='Cash Out'){ let l=(r[3]||'').toString().trim(); if(l==='Project Cost') l='Workforce'; if(l) o[l]=(o[l]||0)+(Math.abs(pv(r[17+idx]))||0); } }); return o; };
+  const tag='<span class="ex-est">est.</span>';
+  const td=(v,st)=>'<td style="text-align:right;'+(st||'')+'">'+v+'</td>';
+  const th=(h)=>'<th style="text-align:right">'+h+'</th>';
+  const money=v=>v?fC(v):'—';
+  const order=['Payroll','Workforce','Project Cost','Incentives','Communication','R&D','Subscriptions OP','Subscriptions BD','Online ads and other marketing','Office, Rent & Utilities','Services and other','Accounting','Interest','Taxes','Insurance','Intern account'];
+  const nice={'Workforce':'Workforce & project cost','Subscriptions OP':'Subscriptions (R&D)','Subscriptions BD':'Subscriptions (BD)','Online ads and other marketing':'Online ads & marketing','Office, Rent & Utilities':'Office, rent & utilities','Services and other':'Services & other'};
+  const sortKeys=(keys)=>keys.sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+  let html='';
+  // ── Previous (closed) month — only while its accounts are pending ──
+  if(cr && cr.m===mPrev){
+    const A=readLines(cfa,mPrev), F=readLines(fz||cff,mPrev), E={}; (cr.est||[]).forEach(e=>E[e.line==='Subscriptions OP'?'Subscriptions OP':e.line]=e.amt);
+    const keys=sortKeys(Array.from(new Set(Object.keys(A).concat(Object.keys(F)))).filter(k=>(A[k]||0)||(F[k]||0)));
+    let tF=0,tA=0,tE=0;
+    let rows=keys.map(k=>{ const f=F[k]||0,a=A[k]||0,e=E[k]||0; tF+=f;tA+=a;tE+=e;
+      const note = k==='Payroll' && cr.carry ? '<span style="color:var(--amber)">'+fC(cr.carry)+' not yet paid → rolls to '+MN[mCur]+'</span>' : (e?tag+' kept at forecast until accounts are released':'');
+      return '<tr><td style="text-align:left">'+(nice[k]||k)+'</td>'+td(money(f))+td(money(a))+td(e?fC(e):'—','color:var(--amber)')+td((a+e)?'<strong>'+fC(a+e)+'</strong>':'—')+'<td style="text-align:left;font-size:11px;">'+note+'</td></tr>'; }).join('');
+    html+='<div style="font-size:12px;font-weight:700;color:var(--amber);margin:4px 0 6px;">'+MN[mPrev]+" '26 — closed, accounts not yet released</div>"
+      +'<div style="overflow-x:auto"><table class="vt" style="min-width:640px"><thead><tr><th style="text-align:left">Line</th>'+th('Forecast'+(fz?' (frozen)':''))+th('Paid')+th('Estimated')+th('Cash out used')+'<th style="text-align:left">Note</th></tr></thead><tbody>'+rows
+      +'</tbody><tfoot><tr><td style="text-align:left"><strong>Total</strong></td>'+td(fC(tF))+td(fC(tA))+td(fC(tE),'color:var(--amber)')+td('<strong>'+fC(tA+tE)+'</strong>')+'<td></td></tr></tfoot></table></div>';
+  }
+  // ── Open month ──
+  const f=sm[mCur].fcst, A=readLines(cfa,mCur), F=readLines(cff,mCur);
+  const carry=(cr&&cr.m===mPrev)?cr.carry:0;
+  const payPaid=A['Payroll']||0, toPrev=Math.min(payPaid,carry), toCur=payPaid-toPrev;
+  const rowsD=[]; let tF=0,tP=0;
+  const add=(label,fc,pd,note)=>{ if(!fc&&!pd) return; tF+=fc; tP+=pd; const left=fc-pd;
+    rowsD.push('<tr><td style="text-align:left">'+label+'</td>'+td(money(fc))+td(money(pd))+td(left>0?'<strong>'+fC(left)+'</strong>':(left<0?'<span style="color:var(--amber)">paid '+fC(-left)+' over</span>':'—'))+'<td style="text-align:left;font-size:11px;color:var(--text3)">'+(note||'')+'</td></tr>'); };
+  if(carry) add(tag+' '+MN[mPrev]+' salaries (rolled over)',carry,toPrev,'paid first, from '+MN[mCur]+' payroll');
+  add('Payroll — '+MN[mCur]+' salaries',F['Payroll']||0,toCur,'');
+  sortKeys(Array.from(new Set(Object.keys(A).concat(Object.keys(F)))).filter(k=>k!=='Payroll')).forEach(k=>add(nice[k]||k,F[k]||0,A[k]||0,''));
+  const sumLines=Object.keys(F).reduce((s,k)=>s+F[k],0)+carry, engineF=Math.abs(f.cashOut||0);
+  const scen=engineF-sumLines;                                   // scenario sliders + any difference to the sheet total
+  if(Math.abs(scen)>1) add('Scenario adjustments / other',scen,0,'from the scenario controls above');
+  const stillTotal=Math.max(0,tF-tP);
+  html+='<div style="font-size:12px;font-weight:700;color:var(--teal);margin:14px 0 6px;">'+MN[mCur]+" '26 — open month: paid so far vs still to pay</div>"
+    +'<div style="overflow-x:auto"><table class="vt" style="min-width:640px"><thead><tr><th style="text-align:left">Line</th>'+th('Forecast')+th('Paid so far')+th('Still to pay')+'<th style="text-align:left">Note</th></tr></thead><tbody>'+rowsD.join('')
+    +'</tbody><tfoot><tr><td style="text-align:left"><strong>Total cash out</strong></td>'+td(fC(tF))+td(fC(tP))+td('<strong>'+fC(stillTotal)+'</strong>')+'<td></td></tr></tfoot></table></div>';
+  if(f.endBal!=null){
+    const remIn=f.remIn||0;
+    html+='<div style="margin-top:10px;font-size:12px;line-height:1.7;color:var(--text2)">Cash today <strong style="color:var(--text)">'+fC(f.todayCash)+'</strong> + still to collect <strong style="color:var(--teal)">'+fC(remIn)+'</strong> − still to pay <strong style="color:var(--coral)">'+fC(-(f.remOut||0))+'</strong> = <strong style="color:var(--text)">'+fC(f.endBal)+'</strong> end of '+MN[mCur]+'.</div>';
+  }
+  html+='<div style="margin-top:6px;font-size:11px;color:var(--text3);line-height:1.5">'+(fz?'Closed-month forecasts come from the frozen CF_f copy. ':'')+'Anything already paid has left today\'s cash, so only the unpaid part is deducted from the '+MN[mCur]+' forecast.</div>';
+  box.innerHTML=html; card.style.display='block';
 }
 
 function buildDSO(){
