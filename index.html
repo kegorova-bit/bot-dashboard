@@ -827,6 +827,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
           <div style="display:flex;gap:14px;font-size:12px;color:var(--text2);"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ccfae;margin-right:5px;"></span>Cash In</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff6f6f;margin-right:5px;"></span>Cash Out</span><span><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#f5a623;margin-right:5px;vertical-align:middle;"></span>End-of-month balance</span></div>
         </div>
         <div style="position:relative;height:270px;"><canvas id="cInOut"></canvas></div>
+        <div class="cash-rules-note" style="display:none;font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5"></div>
       </div>
     </div>
   </div>
@@ -954,6 +955,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       <canvas id="cbal_scen"></canvas>
       <div id="scen-tooltip" class="inv-tip" style="display:none;opacity:0;"></div>
     </div>
+    <div class="cash-rules-note" style="display:none;font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5"></div>
     <div style="margin-top:12px;font-size:11px;color:var(--text3);line-height:1.6;">
       <strong style="color:var(--text2)">Methodology:</strong>
       Pipeline conversion: cash starts arriving 2 months after the current month, spread evenly over the following 6 months — fixed, independent of Display Period. Direct Cost on pipeline: added in the same month pipeline cash lands (no separate lag), scaled by the chosen Direct Cost %, on top of the base Direct Cost already reflected in Base Out.
@@ -1584,6 +1586,7 @@ const URLS = {
   revenues: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1731705433&single=true&output=csv',
   db1:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1289407979&single=true&output=csv',
   invoices: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1097401785&single=true&output=csv',
+  cfa:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=286140871&single=true&output=csv',
   cff:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1467204008&single=true&output=csv',
   budBase:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=444496913&single=true&output=csv',
   budFcst:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1352150871&single=true&output=csv',
@@ -1650,6 +1653,8 @@ async function loadAllData(){
   }
   try{
     const[stRows,cashRows,revRows,db1Rows,invRows,cffRows,budBaseRows,budFcstRows]=await Promise.all([fetchCSV(URLS.staging),fetchCSV(URLS.cash),fetchCSV(URLS.revenues),fetchCSV(URLS.db1),fetchCSV(URLS.invoices),fetchCSV(URLS.cff),fetchCSV(URLS.budBase),fetchCSV(URLS.budFcst)]);
+    window._cfaRows = await fetchCSV(URLS.cfa).catch(()=>null);   // CF_a line-by-line actuals (optional — cash rules are skipped if unavailable)
+    window._cffRowsRaw = cffRows;
     processStaging(stRows);
     processCash(cashRows);
     processRevenues(revRows);
@@ -1663,7 +1668,7 @@ async function loadAllData(){
     updateCfAsOf();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v187 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v188 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -2347,6 +2352,50 @@ function updateYtdVarianceDash(){
 
 // ─── Q1 TAB ───────────────────────────────────────────────────────
 // ─── Q2 TAB ───────────────────────────────────────────────────────
+
+// ── Cash rules for the latest closed month (until its accounts are released) ─────────────────────────
+// Switch: CF_f row 2 for that month. "Forecast" = accounts not released yet → rules apply; "Actual" = released → off.
+//  Rule 1: salaries of that month not yet cashed (forecast payroll − actual payroll in CF_a) are added to the
+//          NEXT month's forecast cash-out (the month actual stays as the cash that really left).
+//  Rule 2: services, subscriptions, communication and interest keep their FORECAST value (marked est.) while
+//          the CF_a actual for the month is blank / 0. Anything accounting has already entered stays actual.
+function applyCashRules(cash){
+  window._cashRules = null;
+  const note = document.getElementById('cash_rules_note'); if(note) note.innerHTML='';
+  try{
+    const cfa=window._cfaRows, cff=window._cffRowsRaw; if(!cfa||!cff||!cfa.length||!cff.length) return;
+    const now=new Date(), m=(now.getFullYear()-2026)*12+now.getMonth()-1;   // latest closed calendar month
+    if(m<0||m>10||!cash[m]||!cash[m+1]) return;
+    const colIdx=17+m;
+    const flag=((cff[1]||[])[colIdx]||'').toString().trim();
+    const released=/^actual/i.test(flag);                                   // accounts released → no more estimates
+    const lab=(rows,l)=>rows.slice(18,48).find(r=>(r[0]||'').toString().trim()==='Cash Out' && (r[3]||'').toString().trim()===l);
+    const val=(rows,l)=>{const r=lab(rows,l);return r?Math.abs(pv(r[colIdx]))||0:0;};
+    const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    // Rule 2 — estimates (only until the month is marked Actual in CF_f row 2)
+    const lines=['Services and other','Subscriptions OP','Subscriptions BD','Communication','Interest'];
+    const est=[]; let estTotal=0;
+    if(!released) lines.forEach(l=>{ const a=val(cfa,l), f=val(cff,l); if(a===0 && f>0){ est.push({line:l,amt:f}); estTotal+=f; } });
+    // Rule 1 — unpaid salaries roll into next month. Applies before AND after release.
+    // Baseline = CF_f payroll while it is still a forecast; once the sheet overwrites it with the actual,
+    // fall back to the static plan block in CF_f ("Forecast STATIC") so the gap does not disappear.
+    const payA=val(cfa,'Payroll'); let payF=val(cff,'Payroll'), payBase='forecast';
+    if(!(payF>payA)){
+      const hi=cff.findIndex(r=>(r[3]||'').toString().trim()==='Line Item' && (r[colIdx]||'').toString().replace(/\s/g,'').indexOf(MN[m]+"'26")===0);
+      if(hi>0){ const pr=cff.slice(hi+1,hi+30).find(r=>(r[3]||'').toString().trim()==='Payroll'); if(pr){ payF=Math.abs(pv(pr[colIdx]))||0; payBase='plan'; } }
+    }
+    const carry=Math.max(0, payF-payA);
+    if(!estTotal && !carry) return;
+    cash[m].cOA_op -= estTotal;                                              // outflows are negative
+    [m,m+1].forEach(j=>{ if(cash[j].balA) cash[j].balA -= estTotal; });      // keep the actual-balance chain consistent
+    cash[m+1].cOutF2 -= carry;
+    window._cashRules={m, est, estTotal, carry, flag, payBase};
+    const mn=MN[m], nx=MN[(m+1)%12];
+    const txt = '<span class="ex-est">est.</span> '+(estTotal?mn+' accounts not released yet: '+fC(estTotal)+' of '+mn+' cash out is estimated at forecast ('+est.map(e=>e.line.toLowerCase()).join(', ')+'); it is replaced by the real figures once CF_f row 2 for '+mn+' is set to Actual. ':'')+(carry?fC(carry)+' of '+mn+' salaries not yet paid is added to the '+nx+' forecast cash out.':'');
+    document.querySelectorAll('.cash-rules-note').forEach(n=>{n.innerHTML=txt;n.style.display='block';});
+  }catch(e){ console.warn('cash rules skipped', e); }
+}
+
 function processCash(rows){
   // Resolve column indices — case-insensitive + trimmed to handle live CSV variations
   const hdr = rows[0] || [];
@@ -2409,6 +2458,7 @@ function processCash(rows){
     });
   }
   if(!cash.length)return;
+  applyCashRules(cash);
 
   const actualMonths=cash.filter(c=>c.cIA!==0 || c.cOA_op!==0);
   const actualCount=actualMonths.length;
@@ -3176,7 +3226,9 @@ function buildScenChart(){
           // Cash Out builder — same shape for both sides, values differ
           const cashOutH = (data) => {
             let h=`<div class="ctt-section" style="margin-top:8px">💸 Cash Out</div>`;
-            if(data.baseOut) h+=rowH('Base ops',fC(data.baseOut),'var(--coral)');
+            const _cr=window._cashRules, _carry=(_cr&&_cr.carry&&mIdx===_cr.m+1&&!data.actual)?_cr.carry:0;
+            if(data.baseOut) h+=rowH('Base ops',fC(data.baseOut+_carry),'var(--coral)');
+            if(_carry) h+=rowH(`<span class="ex-est">est.</span> ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][_cr.m]} salaries rolled over`,fC(-_carry),'var(--coral)');
             if(data.loanExtra<0) h+=rowH('Loan repayment',fC(data.loanExtra),'var(--coral)');
             if(data.taxThisMonth<0) h+=rowH('Tax',fC(data.taxThisMonth),'var(--coral)');
             if(data.workforceBase!=null) h+=rowH('Direct Cost', fC(data.workforceBase), 'var(--text2)');
@@ -3221,6 +3273,9 @@ function buildScenChart(){
           }
 
           sTip.style.maxWidth = (isCurrentM && mo.fcst) ? '480px' : '340px';
+          { const cr=window._cashRules;
+            if(cr && mIdx===cr.m && cr.estTotal) html+=`<div class="ctt-row" style="margin-top:6px"><span class="ctt-name" style="color:var(--amber)">est. in cash out: ${fC(cr.estTotal)} (${cr.est.map(e=>e.line.toLowerCase()).join(', ')}) — awaiting accounts</span></div>`; }
+            
           sTip.innerHTML=html;sTip.style.display='block';sTip.style.opacity='1';
           const {offsetLeft:pX,offsetTop:pY}=chart.canvas;
           const tp=tooltip.caretX+pX,cW=chart.canvas.offsetWidth,tW=sTip.offsetWidth||300;
