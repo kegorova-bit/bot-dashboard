@@ -427,13 +427,13 @@ table.ex-mt tfoot td{font-weight:700;background:rgba(15,184,184,.10);border-top:
 .ex-bb.big i{font-style:normal;display:flex;align-items:center;justify-content:flex-end;min-width:2px;}
 .ex-al{color:#fff;font-family:var(--mono);font-size:18px;font-weight:700;padding:0 14px;white-space:nowrap;}
 .ex-ab{position:absolute;left:0;top:-26px;color:var(--text);font-family:var(--mono);font-size:16px;font-weight:700;white-space:nowrap;}
-.ex-fl{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--text);}
+.ex-fl{white-space:nowrap;margin-left:auto;font-family:var(--mono);font-size:14px;font-weight:700;color:var(--text);}
 .ex-rw .n.sm{font-size:17px;color:var(--text2);}
 .ex-vp{display:block;font-family:var(--font);font-size:12px;font-weight:600;color:var(--text3);margin-top:2px;}
 .ex-lg2{display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--text3);margin:12px 0 6px;}
 .ex-lg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;}
 .ex-lg2 b{color:var(--text2);}
-.ex-bl{position:relative;}
+.ex-bl{position:relative;gap:12px;white-space:nowrap;}
 .ex-pa{position:absolute;top:-28px;margin-right:8px;color:var(--amber);font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;}
 .ex-pm{position:absolute;transform:translateX(-50%);color:var(--amber);font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;top:0;}
 .ex-mk{display:inline-block;width:0;height:12px;border-left:3px solid var(--amber);margin-right:6px;vertical-align:-2px;}
@@ -453,9 +453,10 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
 <div class="header">
   <div style="display:flex;align-items:center;gap:20px;">
     <div class="logo"><span class="lb">B</span><span class="ld">.</span><span class="lo">O</span><span class="ld">.</span><span class="lt">T</span></div>
-    <span class="header-sub">Company Financial Health — 2026</span>
+    <span class="header-sub" id="hdrSub">Company Financial Health — 2026</span>
   </div>
   <div style="display:flex;align-items:center;gap:12px;">
+    <span class="tl" style="margin:0;">Year</span><select class="ts" id="yearSel" onchange="setViewYear(this.value)" title="Choose the year shown in period-based views"><option value="2026">2026</option><option value="2027">2027</option></select>
     <button class="refresh-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Switch color scheme" style="padding:6px 10px;">🌙</button>
     <button class="refresh-btn" id="refreshBtn" onclick="loadAllData()">⟳ Refresh</button>
     <span class="hdate" id="hDate">Loading...</span>
@@ -463,6 +464,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
 </div>
 
 <div class="error-bar" id="errorBar"></div>
+<div id="yearBanner" style="display:none;background:rgba(245,166,35,.10);border:1px solid rgba(245,166,35,.35);color:var(--text2);border-radius:8px;padding:9px 14px;margin:10px 24px 0;font-size:12px;line-height:1.5;"></div>
 
 <div class="tabs">
   <div class="tab active" onclick="goTab('cash',this)">💰 Cash Flow</div>
@@ -514,7 +516,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div class="scr">
           <div class="sc t"><div class="slb" id="sc_rA_label">Revenue YTD</div><div class="sv t" id="sc_rA">—</div></div>
-          <div class="sc r"><div class="slb" id="sc_eA_label">Expenses YTD</div><div class="sv r" id="sc_eA">—</div></div>
+          <div class="sc b"><div class="slb" id="sc_eA_label">Expenses YTD</div><div class="sv b" id="sc_eA">—</div></div>
           <div class="sc" id="sc_pA_wrap"><div class="slb" id="sc_pA_label">Op Profit YTD</div><div class="sv" id="sc_pA">—</div></div>
           <div class="sc t"><div class="slb" id="sc_mA_label">Op Margin YTD</div><div class="sv t" id="sc_mA">—</div></div>
         </div>
@@ -560,7 +562,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div class="scr">
           <div class="sc g"><div class="slb">Op Profit (F)</div><div class="sv g" id="pF">—</div></div>
-          <div class="sc r"><div class="slb">Total Expenses (F)</div><div class="sv r" id="eFtot">—</div></div>
+          <div class="sc b"><div class="slb">Total Expenses (F)</div><div class="sv b" id="eFtot">—</div></div>
           <div class="sc"><div class="slb">Margin (F)</div><div class="sv w" id="mF">—</div></div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -720,8 +722,8 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
   <!-- Expenses by Category — variance-focused redesign -->
   <div class="mb">
     <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-      <div><div class="ctitle">Expenses by Category — Actual vs YTD Target</div>
-      <div class="csub">Both sides scoped to the same months · Source: Budget 2026A (actual, col K + monthly cols AH onward) / Budget 2026F_v0 (forecast, col J + monthly cols AH onward)</div></div>
+      <div><div class="ctitle">Expenses by Category — Actual vs Full-Year Target</div>
+      <div class="csub">Jan–Dec · open months shown at forecast and marked est. until actuals are released · Source: Budget 2026A (actual) · Target = Budget 2026F_v0 (original plan)</div></div>
     </div>
     <div id="h1_exp_methodnote" style="background:rgba(15,184,184,.08);border:1px solid rgba(15,184,184,.25);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text2);line-height:1.5;"></div>
     <div id="h1_exp_datawarning" style="display:none;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--coral);"></div>
@@ -888,6 +890,13 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
           <option value="0.75">75% — Optimistic</option>
           <option value="1" selected>100% — Full potential</option>
         </select>
+        <div style="display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:7px;font-size:11px;color:var(--text2);" title="Choose which pipeline buckets feed the scenario; the % above is then applied to them">
+          <label style="cursor:pointer"><input type="checkbox" id="pp_all" onchange="pipeSelAll(this)"> All</label>
+          <label style="cursor:pointer"><input type="checkbox" id="pp_none" onchange="pipeSelNone(this)"> None</label>
+          <label style="cursor:pointer"><input type="checkbox" id="pp_low" onchange="pipeSelChange()"> Low</label>
+          <label style="cursor:pointer"><input type="checkbox" id="pp_med" onchange="pipeSelChange()" checked> Medium</label>
+          <label style="cursor:pointer"><input type="checkbox" id="pp_high" onchange="pipeSelChange()" checked> High</label>
+        </div>
       </div>
 
       <!-- Loans -->
@@ -984,10 +993,6 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       </div>
     </div>
 
-  <div class="card mb" id="pend_card" style="display:none;border-color:rgba(245,166,35,.35);">
-    <div class="ctitle" style="margin-bottom:10px;">Unconfirmed months — what is paid and what is still to pay</div>
-    <div id="pend_body"></div>
-  </div>
   <!-- Scenario detail table -->
   <!-- Scenario Builder -->
   <div class="card mb" style="border-color:rgba(15,184,184,.28);">
@@ -997,14 +1002,14 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
         <thead>
           <tr>
             <th colspan="2" style="background:var(--bg3);"></th>
-            <th colspan="4" style="text-align:center;background:rgba(15,184,184,.10);color:var(--teal);font-size:10px;letter-spacing:.6px;border-bottom:2px solid rgba(15,184,184,.4);">CASH IN</th>
+            <th colspan="5" style="text-align:center;background:rgba(15,184,184,.10);color:var(--teal);font-size:10px;letter-spacing:.6px;border-bottom:2px solid rgba(15,184,184,.4);">CASH IN</th>
             <th colspan="7" style="text-align:center;background:rgba(255,107,107,.08);color:var(--coral);font-size:10px;letter-spacing:.6px;border-bottom:2px solid rgba(255,107,107,.35);">CASH OUT</th>
             <th colspan="2" style="text-align:center;background:rgba(255,255,255,.05);color:var(--text2);font-size:10px;letter-spacing:.6px;border-bottom:2px solid rgba(255,255,255,.2);">SUMMARY</th>
           </tr>
           <tr>
             <th style="text-align:left">Month</th><th>Type</th>
             <th>Cash In</th><th style="color:#63b3ed">Pipeline High</th>
-            <th style="color:#3f83f8">Pipeline Med</th><th>Total In</th>
+            <th style="color:#3f83f8">Pipeline Med</th><th style="color:#a78bfa">Pipeline Low</th><th>Total In</th>
             <th>Base Out</th><th style="color:var(--coral)">Loans</th>
             <th style="color:var(--coral)">Tax</th><th style="color:var(--amber)">Payroll Save</th>
             <th style="color:var(--text2)">Direct Cost</th>
@@ -1017,12 +1022,16 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
       </table>
     </div>
     <div style="font-size:10px;color:var(--text3);margin-top:10px;line-height:1.6;">
-      * Table reflects scenario controls above · Pipeline High (light blue) · Pipeline Medium (dark blue) · 2-month CCC applied
+      * Table reflects scenario controls above · Pipeline High (light blue) · Pipeline Medium (dark blue) · Pipeline Low (purple) · 2-month CCC applied
     </div>
 
 
 
 </div>
+  <div class="card mb" id="pend_card" style="display:none;border-color:rgba(245,166,35,.35);">
+    <div class="ctitle" style="margin-bottom:10px;">Unconfirmed months — what is paid and what is still to pay</div>
+    <div id="pend_body"></div>
+  </div>
 </div>
 
 
@@ -1189,7 +1198,14 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
               <option value="0.75">75%</option>
               <option value="1.00">100%</option>
             </select>
-            <span class="co-cap" style="margin:2px 0 0;font-size:10px;">Pipeline (H+M): <b id="col_fcst_p_pipeline" style="color:var(--text);font-family:var(--mono);">—</b></span>
+            <div class="cps" style="display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--text2);justify-content:flex-end;" title="Choose which pipeline buckets are included; the percentage is applied to them">
+              <label style="cursor:pointer"><input type="checkbox" class="cps-all" onchange="colPipeAll(this)"> All</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-none" onchange="colPipeNone(this)"> None</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-low" onchange="colPipeChange(this)"> Low</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-med" onchange="colPipeChange(this)" checked> Medium</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-high" onchange="colPipeChange(this)" checked> High</label>
+            </div>
+            <span class="co-cap" style="margin:2px 0 0;font-size:10px;"><span id="col_fcst_p_pl_lbl">Pipeline (H+M)</span>: <b id="col_fcst_p_pipeline" style="color:var(--text);font-family:var(--mono);">—</b></span>
           </div>
         </div>
       </div>
@@ -1256,6 +1272,13 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
             </select>
             <button onclick="saveColChartDefault()" style="font-size:9px;padding:5px 9px;background:rgba(15,184,184,0.12);border:1px solid rgba(15,184,184,0.3);border-radius:6px;color:var(--teal);cursor:pointer;font-family:var(--font);" title="Save the current Display period and Pipeline % as the default view">📌 Set as default</button>
             <span id="colChartDefaultNote" style="font-size:8px;color:var(--text3);min-width:34px;"></span>
+            <div class="cps" style="display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--text2);width:100%;justify-content:flex-end;" title="Choose which pipeline buckets are included; the percentage is applied to them">
+              <label style="cursor:pointer"><input type="checkbox" class="cps-all" onchange="colPipeAll(this)"> All</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-none" onchange="colPipeNone(this)"> None</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-low" onchange="colPipeChange(this)"> Low</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-med" onchange="colPipeChange(this)" checked> Medium</label>
+              <label style="cursor:pointer"><input type="checkbox" class="cps-high" onchange="colPipeChange(this)" checked> High</label>
+            </div>
           </div>
           </div>
         </div>
@@ -1591,6 +1614,7 @@ const URLS = {
   db1:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1289407979&single=true&output=csv',
   invoices: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1097401785&single=true&output=csv',
   cfa:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=286140871&single=true&output=csv',
+  budV0:    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=983623975&single=true&output=csv',   // optional: published CSV link of the Budget 2026F_v0 tab (original plan). Used as the Target in Expenses by Category; falls back to Budget 2026F if empty
   cffFrozen: '',   // optional: published CSV link of the frozen CF_f copy (values-only snapshot taken before a month is set to Actual)
   cff:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1467204008&single=true&output=csv',
   budBase:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=444496913&single=true&output=csv',
@@ -1608,7 +1632,7 @@ const fPct=(n,d)=>d?(n/Math.abs(d)*100).toFixed(1)+'%':'—';
 const parseCSV=text=>{const rows=[];let row=[],cur='',inQ=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){inQ=!inQ;}else if(c===','&&!inQ){row.push(cur);cur='';}else if((c==='\n'||c==='\r')&&!inQ){if(cur||row.length){row.push(cur);rows.push(row);}row=[];cur='';}else cur+=c;}if(cur||row.length){row.push(cur);rows.push(row);}return rows;};
 
 Chart.defaults.font.family="'DM Sans',sans-serif";Chart.defaults.font.size=11;Chart.defaults.color='#b3c1d1';
-const teal='#0fb8b8',tA='rgba(15,184,184,0.65)',coral='#ff6b6b',cA='rgba(255,107,107,0.65)',
+const teal='#0fb8b8',tA='rgba(15,184,184,0.65)',coral='#ff6b6b',cA='rgba(255,107,107,0.65)',eAbl='rgba(99,179,237,0.65)',
       cDim='rgba(255,107,107,0.18)',green='#2ECC8F',cyan='rgba(103,232,249,0.7)',
       amber='#f5a623',aDim='rgba(245,166,35,0.22)',tDim='rgba(15,184,184,0.18)';
 
@@ -1617,6 +1641,19 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 // Used wherever the old code had a hardcoded 12-entry 2026-only array — replacing those lets Cash Flow /
 // Scenario Builder display 2027 once Staging_cash has 2027 rows, instead of silently truncating at Dec 2026.
 const genMonthLabels = n => Array.from({length:n},(_,i)=>MN[i%12]+" '"+String(2026+Math.floor(i/12)).slice(2));
+// ── VIEW YEAR ── default = current calendar year (min 2026). Drives every period window labelled "(Full Year)".
+window._viewYear = (function(){ let y=parseInt(localStorage.getItem('view_year')||''); if(y!==2026&&y!==2027) y=Math.min(2027,Math.max(2026,new Date().getFullYear())); return y; })();
+function yrOff(){ return (window._viewYear-2026)*12; }   // month index of January of the viewed year
+function applyViewYearUI(){
+  const y=window._viewYear;
+  const ys=document.getElementById('yearSel'); if(ys) ys.value=String(y);
+  const hs=document.getElementById('hdrSub'); if(hs) hs.textContent='Company Financial Health — '+y;
+  document.querySelectorAll('option[value="2026"]').forEach(o=>{ if(/Full Year/.test(o.textContent)) o.textContent=y+' (Full Year)'; });
+  const b=document.getElementById('yearBanner');
+  if(b){ if(y===2026){ b.style.display='none'; } else { b.style.display='block';
+    b.innerHTML='<b>'+y+' view.</b> Cash flow, collections, pipeline and the Full Year Forecast show '+y+' months. The 2027 budget is not loaded yet, so plan comparisons (Executive View, YTD analysis, Expenses, 2026 Financials) still show 2026.'; } }
+}
+function setViewYear(v){ window._viewYear=parseInt(v)===2027?2027:2026; try{localStorage.setItem('view_year',String(window._viewYear));}catch(e){} applyViewYearUI(); loadAllData(); }
 const L26=genMonthLabels(24);  // Jan '26 .. Dec '27
 const L26H=L26.slice(0,6);
 
@@ -1660,6 +1697,7 @@ async function loadAllData(){
     const[stRows,cashRows,revRows,db1Rows,invRows,cffRows,budBaseRows,budFcstRows]=await Promise.all([fetchCSV(URLS.staging),fetchCSV(URLS.cash),fetchCSV(URLS.revenues),fetchCSV(URLS.db1),fetchCSV(URLS.invoices),fetchCSV(URLS.cff),fetchCSV(URLS.budBase),fetchCSV(URLS.budFcst)]);
     window._cfaRows = await fetchCSV(URLS.cfa).catch(()=>null);   // CF_a line-by-line actuals (optional — cash rules are skipped if unavailable)
     window._cffRowsRaw = cffRows;
+    window._budV0Rows = URLS.budV0 ? await fetchCSV(URLS.budV0).catch(()=>null) : null;
     window._cffFrozenRows = URLS.cffFrozen ? await fetchCSV(URLS.cffFrozen).catch(()=>null) : null;
     processStaging(stRows);
     processCash(cashRows);
@@ -1671,10 +1709,10 @@ async function loadAllData(){
     processCFF(cffRows);
     processBudget(budBaseRows, budFcstRows);
     loadScenDefaults();
-    updateCfAsOf();
+    updateCfAsOf(); applyViewYearUI();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v189 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v199 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -1847,7 +1885,7 @@ function processStaging(rows){
     data:{labels:L25.slice(0,s25.length),datasets:[
       {label:'Sales',data:s25.map(r=>r.sA||null),backgroundColor:tA,stack:'s',order:2,borderRadius:2},
       {label:'Grants',data:s25.map(r=>r.gA||null),backgroundColor:cyan,stack:'s',order:2,borderRadius:2},
-      {label:'Expenses',data:s25.map(r=>r.eA||null),backgroundColor:cA,stack:'s',order:2,borderRadius:2},
+      {label:'Expenses',data:s25.map(r=>r.eA||null),backgroundColor:eAbl,stack:'s',order:2,borderRadius:2},
       {label:'Op Profit',data:s25.map(r=>r.pA),type:'line',borderColor:green,borderWidth:2,pointRadius:3,pointBackgroundColor:s25.map(r=>r.pA<0?coral:green),fill:false,tension:0.3,order:1,segment:{borderColor:ctx=>s25[ctx.p1DataIndex]?.pA<0?coral:green}}
     ]},options:bO(true)});
 
@@ -1863,12 +1901,12 @@ function processStaging(rows){
   const opProfitVals= s26.map(r=>r.done?r.pA:null);
   const salesBg  = s26.map((r,i)=>!r.done?null:(isMonthConfirmed(i)?tA:'rgba(15,184,184,0.32)'));
   const grantsBg = s26.map((r,i)=>!r.done?null:(isMonthConfirmed(i)?cyan:'rgba(103,232,249,0.35)'));
-  const expBg    = s26.map((r,i)=>!r.done?null:(isMonthConfirmed(i)?cA:'rgba(255,107,107,0.32)'));
+  const expBg    = s26.map((r,i)=>!r.done?null:(isMonthConfirmed(i)?eAbl:'rgba(99,179,237,0.32)'));
   const salesBd  = s26.map((r,i)=>!r.done||isMonthConfirmed(i)?'transparent':'rgba(15,184,184,0.7)');
   const grantsBd = s26.map((r,i)=>!r.done||isMonthConfirmed(i)?'transparent':'rgba(103,232,249,0.7)');
-  const expBd    = s26.map((r,i)=>!r.done||isMonthConfirmed(i)?'transparent':'rgba(255,107,107,0.7)');
+  const expBd    = s26.map((r,i)=>!r.done||isMonthConfirmed(i)?'transparent':'rgba(99,179,237,0.7)');
   charts['c2026a']=new Chart(document.getElementById('c2026a'),{type:'bar',
-    data:{labels:L26,datasets:[
+    data:{labels:L26.slice(0,12),datasets:[
       {label:'Sales',data:salesVals,backgroundColor:salesBg,borderColor:salesBd,borderWidth:1,borderDash:[3,2],stack:'s',order:2,borderRadius:2},
       {label:'Grants',data:grantsVals,backgroundColor:grantsBg,borderColor:grantsBd,borderWidth:1,borderDash:[3,2],stack:'s',order:2,borderRadius:2},
       {label:'Expenses',data:expVals,backgroundColor:expBg,borderColor:expBd,borderWidth:1,borderDash:[3,2],stack:'s',order:2,borderRadius:2},
@@ -1912,7 +1950,7 @@ function buildSalesChart(){
   const fcstLabel=usePipe?'Sales (F) — Incl Pipeline':'Sales (F) — No Pipeline';
   destroyChart('salesVs');
   charts['salesVs']=new Chart(document.getElementById('salesVs'),{type:'bar',
-    data:{labels:L26,datasets:[
+    data:{labels:L26.slice(0,12),datasets:[
       {label:'Sales (A)',data:s26.map(r=>r.done?(r.sA||null):null),backgroundColor:tA,borderRadius:3,order:2},
       {label:fcstLabel,data:fcstData,type:'line',borderColor:amber,borderWidth:2,borderDash:[5,4],
        pointRadius:s26.map((_,i)=>i<doneRows.length?5:3),
@@ -1995,7 +2033,7 @@ function updateF(){
   // ── Period window — mirrors the Scenario Builder's period selector for a consistent dashboard UX ──
   let winStart, winEnd;
   if(periodSel==='2026'){
-    winStart=0; winEnd=Math.min(11, sAll.length-1);
+    winStart=Math.min(yrOff(),Math.max(0,sAll.length-1)); winEnd=Math.min(winStart+11, sAll.length-1);
   } else {
     const base=Math.max(0, doneCount-1-3); // 3 last actual months before the current month
     winStart=base;
@@ -2014,7 +2052,7 @@ function updateF(){
 
   const winLabels=sAll.slice(winStart,winEnd+1).map(r=>r.date);
   const fcstBgSales=d.map(r=>r.done?tA:'rgba(15,184,184,0.25)');
-  const fcstBgExp  =d.map(r=>r.done?cA:'rgba(255,107,107,0.22)');
+  const fcstBgExp  =d.map(r=>r.done?eAbl:'rgba(99,179,237,0.22)');
 
   destroyChart('c2026f');
   const el=document.getElementById('c2026f'); if(!el) return;
@@ -2251,16 +2289,17 @@ function buildExpTakeaways(){
   const el=document.getElementById('ec_take_list'); if(!el) return;
   const fy=window._expTkFY, d=window._ytdVarData; if(!fy||!d) return;
   const arrow=(up)=>up?'<path d="M12 19V5M5 12l7-7 7 7"/>':'<path d="M12 5v14M19 12l-7 7-7-7"/>';
-  const row=(good,head,l2,l3)=>{const col=good?'var(--green)':'var(--coral)';
-    return `<div class="ytd-take"><div class="ytd-arrow" style="background:${good?'rgba(46,204,143,.18)':'rgba(255,107,107,.18)'};"><svg viewBox="0 0 24 24" style="stroke:${col};">${arrow(!good?false:true)}</svg></div>
+  // Under-spend is neutral (it can be timing, not a saving); only over-spend is flagged in red.
+  const row=(bad,head,l2,l3)=>{const col=bad?'var(--coral)':'var(--text2)';
+    return `<div class="ytd-take"><div class="ytd-arrow" style="background:${bad?'rgba(255,107,107,.18)':'rgba(148,163,184,.18)'};"><svg viewBox="0 0 24 24" style="stroke:${col};">${arrow(!!bad)}</svg></div>
       <div style="min-width:0;"><div style="font-size:15px;font-weight:700;color:var(--text);">${head(col)}</div>
       <div style="font-size:12px;color:var(--text2);margin-top:2px;">${l2}</div><div style="font-size:12px;color:var(--text3);">${l3}</div></div></div>`;};
-  const pct = fy.eFY? fy.eA/fy.eFY*100 : 0, diffPp = fy.pace-pct, good1 = diffPp>=0, vs1 = fy.eA-fy.eFY;
-  const eA=Math.abs(d.tEA), eF=Math.abs(d.tEF), vs2=eA-eF, good2=vs2<=0, p2=eF?eA/eF*100:0;
+  const pct = fy.eFY? fy.eA/fy.eFY*100 : 0, diffPp = fy.pace-pct, vs1 = fy.eA-fy.eFY;
+  const eA=Math.abs(d.tEA), eF=Math.abs(d.tEF), vs2=eA-eF, p2=eF?eA/eF*100:0;
   el.innerHTML =
-    row(good1, c=>`Spend pace <span style="color:${c};">${Math.abs(diffPp).toFixed(1)} pp ${good1?'ahead':'behind'}</span>`,
+    row(diffPp<0, c=>`Spend pace <span style="color:${c};">${Math.abs(diffPp).toFixed(1)} pp ${diffPp>=0?'below':'above'} plan</span>`,
         `${fmt(Math.abs(vs1))} ${vs1<0?'below':'above'} full-year forecast`, `(${pct.toFixed(1)}% vs ${fy.pace.toFixed(0)}% expected pace)`) +
-    row(good2, c=>`vs YTD forecast <span style="color:${c};">${vs2<=0?'-':'+'}${fmt(Math.abs(vs2))}</span>`,
+    row(vs2>0, c=>`vs YTD forecast <span style="color:${c};">${vs2<=0?'-':'+'}${fmt(Math.abs(vs2))}</span>`,
         `${fmt(Math.abs(vs2))} ${vs2<=0?'under':'over'} the forecast for the same period`, `(${p2.toFixed(1)}% of YTD forecast)`);
 }
 
@@ -2654,7 +2693,7 @@ function buildInvFcstChart(){
   const now=new Date(), curKey=now.getFullYear()*12+now.getMonth();
   const sel=(document.getElementById('invPeriodTog')||{}).value||'12mo';
   let start,end;
-  if(sel==='2026'){ start=now.getFullYear()*12; end=start+11; }
+  if(sel==='2026'){ start=window._viewYear*12; end=start+11; }
   else { start=curKey-3; end=sel==='6mo'?curKey+5:curKey+11; }
   const keys=[]; for(let k=start;k<=end;k++) keys.push(k);
   const lbl=k=>MN[k%12]+" '"+String(Math.floor(k/12)).slice(2);
@@ -2727,7 +2766,7 @@ function buildScenChart(){
   const periodSel = document.getElementById('scen_period')?.value || '2026';
   let winStart, winEnd;
   if(periodSel==='2026'){
-    winStart = 0; winEnd = Math.min(11, cash.length-1);
+    winStart = Math.min(yrOff(), Math.max(0,cash.length-1)); winEnd = Math.min(winStart+11, cash.length-1);
   } else {
     const base = Math.max(0, actualCount - 1 - 3); // 3 last actual months before the current month
     winStart = base;
@@ -2752,7 +2791,7 @@ function buildScenChart(){
   const el_l=document.getElementById('scen_loan_amt');
   const el_t=document.getElementById('scen_tax_amt');
   const el_py=document.getElementById('scen_payroll_amt');
-  if(el_p) el_p.textContent='H: '+fC(pH)+' · M: '+fC(pM);
+  if(el_p) el_p.textContent='H: '+fC(pH)+' · M: '+fC(pM)+' · L: '+fC(window._pipeLow||0);
   if(el_l) el_l.textContent='Outstanding: '+fC(loanAmt);
   if(el_t) el_t.textContent='Outstanding: '+fC(taxAmtLbl);
   if(el_py) el_py.textContent='Monthly avg: '+fC(Math.round(payBase/12));
@@ -2780,17 +2819,21 @@ function buildScenChart(){
   const draftMap   = window._invMonthlyWorkforce || window._invMonthlyDraft || {};
   const draftByIdx = L26.slice(0,cash.length).map(l => draftMap[l] || 0);
 
-  const pipeHigh = window._pipeHigh || 0;
-  const pipeMed  = window._pipeMed  || 0;
+  const _ps = pipeSel();
+  const pipeHigh = _ps.H ? (window._pipeHigh || 0) : 0;      // only ticked buckets feed the scenario
+  const pipeMed  = _ps.M ? (window._pipeMed  || 0) : 0;
+  const pipeLow  = _ps.L ? (window._pipeLow  || 0) : 0;
   const cccStart = actualCount + 2;  // fixed 2-month lag from the first forecast month
   const CCC_END    = cccStart + 6;         // fixed 6-month spread, exclusive upper bound
   const highMonths = 6;
   const medMonths  = 6;
   const highPerMo  = pipeHigh / highMonths;
   const medPerMo   = pipeMed  / medMonths;
+  const lowPerMo   = pipeLow  / 6;
   const highPM_base = Array.from({length:cash.length},(_,i)=>(i>=cccStart && i<CCC_END)?highPerMo:0);
   const medPM_base  = Array.from({length:cash.length},(_,i)=>(i>=cccStart && i<CCC_END)?medPerMo:0);
-  const pipePM_base = highPM_base.map((v,i)=>v+medPM_base[i]);
+  const lowPM_base  = Array.from({length:cash.length},(_,i)=>(i>=cccStart && i<CCC_END)?lowPerMo:0);
+  const pipePM_base = highPM_base.map((v,i)=>v+medPM_base[i]+lowPM_base[i]);
 
   // Monthly payroll from CF_f sheet (live per month)
   const PAYROLL_MONTHLY = window._payrollMonthly || [];
@@ -2836,6 +2879,7 @@ function buildScenChart(){
   const scenRevIn   = [];  // base revenue in (F)
   const scenPipeIn  = [];  // pipeline combined (for balance calc)
   const scenHighIn  = [];  // High pipeline (coral)
+  const scenLowIn   = [];
   const scenMedIn   = [];  // Medium pipeline (amber)
   const scenCashOut = [];  // total outflows
   const scenMonthly = [];  // full per-month breakdown for tooltip
@@ -2855,8 +2899,9 @@ function buildScenChart(){
       scenPipeIn.push(null);
       scenHighIn.push(null);
       scenMedIn.push(null);
+      scenLowIn.push(null);
       scenCashOut.push(c.cOA_op||null);
-      const entry = {baseIn:c.cIA||0, pipeHighIn:0, pipeMedIn:0, baseOut:c.cOA_op||0, loanExtra:0, taxThisMonth:0, payrollSave:0, workforceBase:c.wfAct||0, workforceExtra:0, cashOut:c.cOA_op||0, totalIn:c.cIA||0, netFlow:(c.cIA||0)+(c.cOA_op||0), actual:true};
+      const entry = {baseIn:c.cIA||0, pipeHighIn:0, pipeMedIn:0, pipeLowIn:0, baseOut:c.cOA_op||0, loanExtra:0, taxThisMonth:0, payrollSave:0, workforceBase:c.wfAct||0, workforceExtra:0, cashOut:c.cOA_op||0, totalIn:c.cIA||0, netFlow:(c.cIA||0)+(c.cOA_op||0), actual:true};
       // Current (latest) month is only partially actual — also compute the full-month forecast estimate
       // so the tooltip can show actual-to-date and forecast side by side, instead of losing the forecast view entirely.
       let _curMoFullForecastNetFlow = null;
@@ -2865,6 +2910,7 @@ function buildScenChart(){
         const fPipelineIn  = (pipePM_base[i]||0) * pipeRate;
         const fPipeHighIn  = (highPM_base[i]||0) * pipeRate;
         const fPipeMedIn   = (medPM_base[i]||0)  * pipeRate;
+        const fPipeLowIn   = (lowPM_base[i]||0)  * pipeRate;
         const fBaseOut     = getBaseOut(i, c);  // negative — Staging_cash col K
         const fLoanExtra   = (i>=TAX_START && i<TAX_END) ? -(loanMonthly * oblRate_sel) : 0;
         const fMonthPayroll= PAYROLL_MONTHLY[i] || 17595;
@@ -2879,7 +2925,7 @@ function buildScenChart(){
         const fWorkforce   = (wfAdj!=null ? wfAdj : -((fNextPipeIn + fDraftMonth) * workRate)) + fDirectCostOnPipeline;
         const fTax         = (i>=TAX_START && i<TAX_END) ? (taxLiability * taxRate / taxMonths) : 0;
         const fCashOut     = fBaseOut + fLoanExtra + fPayrollSave - fTax + fWorkforce;
-        entry.fcst = {baseIn:fBaseIn, pipeHighIn:fPipeHighIn, pipeMedIn:fPipeMedIn, baseOut:fBaseOut, loanExtra:fLoanExtra, taxThisMonth:-fTax, payrollSave:fPayrollSave, workforceBase:wfBaseRaw, workforceExtra:fWorkforce, cashOut:fCashOut, totalIn:fBaseIn+fPipelineIn, netFlow:fBaseIn+fPipelineIn+fCashOut};
+        entry.fcst = {baseIn:fBaseIn, pipeHighIn:fPipeHighIn, pipeMedIn:fPipeMedIn, pipeLowIn:fPipeLowIn, baseOut:fBaseOut, loanExtra:fLoanExtra, taxThisMonth:-fTax, payrollSave:fPayrollSave, workforceBase:wfBaseRaw, workforceExtra:fWorkforce, cashOut:fCashOut, totalIn:fBaseIn+fPipelineIn, netFlow:fBaseIn+fPipelineIn+fCashOut};
         // Corrected end-of-month balance = PRIOR month's ending balance (runBal, still holding last
         // month's value at this point) + this month's FULL forecast net flow — superseding the partial
         // actual-to-date figure with the whole-month estimate, since the forecast is an independent
@@ -2908,6 +2954,7 @@ function buildScenChart(){
       const pipelineIn   = isJunePlus ? (pipePM_base[i]||0) * pipeRate : 0;
       const pipeHighIn   = isJunePlus ? (highPM_base[i]||0) * pipeRate : 0;
       const pipeMedIn    = isJunePlus ? (medPM_base[i]||0)  * pipeRate : 0;
+      const pipeLowIn    = isJunePlus ? (lowPM_base[i]||0)  * pipeRate : 0;
       const baseOut      = getBaseOut(i, c);  // Staging_cash col K — already negative
       const loanExtra    = (isJunePlus && i>=TAX_START && i<TAX_END) ? -(loanMonthly * oblRate_sel) : 0;
       const monthPayroll = PAYROLL_MONTHLY[i] || 17595;
@@ -2931,9 +2978,10 @@ function buildScenChart(){
       scenPipeIn.push(pipelineIn||null);
       scenHighIn.push(pipeHighIn||null);
       scenMedIn.push(pipeMedIn||null);
+      scenLowIn.push(pipeLowIn||null);
       scenCashOut.push(cashOut||null);
       // Store full breakdown for tooltip
-      scenMonthly.push({baseIn, pipeHighIn, pipeMedIn, baseOut, loanExtra, taxThisMonth: -taxThisMonth, payrollSave, workforceBase:wfBaseRawF, workforceExtra, cashOut, totalIn: baseIn+pipelineIn, netFlow: baseIn+pipelineIn+cashOut});    }
+      scenMonthly.push({baseIn, pipeHighIn, pipeMedIn, pipeLowIn, baseOut, loanExtra, taxThisMonth: -taxThisMonth, payrollSave, workforceBase:wfBaseRawF, workforceExtra, cashOut, totalIn: baseIn+pipelineIn, netFlow: baseIn+pipelineIn+cashOut});    }
   });
   window._scenMonthly = scenMonthly;  // expose for tooltip — kept at FULL length/absolute indices
 
@@ -3069,7 +3117,8 @@ function buildScenChart(){
   }
 
   const L26_sc=L26.slice(winStart,winEnd+1);
-  const actualScen  = scenBal.map((v,i)=>i<=actualCount?v:null);
+  const _tcNow=(window._db1Banks!=null)?((window._db1Banks||0)+(window._db1Safe||0)+(window._db1Projects||0)):0;
+  const actualScen  = scenBal.map((v,i)=>i<=actualCount?((i===currentMonthIdx&&_tcNow)?_tcNow:v):null);   // open month: actual balance = cash today (banks + safe + projects)
   const forecastScen= scenBal.map((v,i)=>i>=actualCount-1?(i===currentMonthIdx?correctedCurrentBalance:v):null);
   // Faded forecast for current month (index actualCount-1)
   const curIdx = actualCount - 1;
@@ -3086,7 +3135,7 @@ function buildScenChart(){
   // any index remapping. ctx.dataIndex inside the chart config below is relative to these sliced
   // arrays, which is why winActualCount (not actualCount) is used in those specific callbacks.
   const win = arr => arr.slice(winStart, winEnd+1);
-  const scenRevInW=win(scenRevIn), scenHighInW=win(scenHighIn), scenMedInW=win(scenMedIn), scenCashOutW=win(scenCashOut);
+  const scenRevInW=win(scenRevIn), scenHighInW=win(scenHighIn), scenMedInW=win(scenMedIn), scenLowInW=win(scenLowIn), scenCashOutW=win(scenCashOut);
   const actualScenW=win(actualScen), forecastScenW=win(forecastScen);
   const currFcstInW=win(currFcstIn), currFcstOutW=win(currFcstOut), currFcstBalW=win(currFcstBal), fcstOverlayBalW=win(fcstOverlayBal);
   const cashW = win(cash);
@@ -3112,6 +3161,10 @@ function buildScenChart(){
       {label:'Pipeline — High',data:scenHighInW,
        backgroundColor:'rgba(99,179,237,0.6)',
        borderColor:'rgba(99,179,237,0.85)',borderWidth:1,
+       borderRadius:2,order:2,yAxisID:'y',stack:'s'},
+      {label:'Pipeline — Low',data:scenLowInW,
+       backgroundColor:'rgba(167,139,250,0.5)',
+       borderColor:'rgba(167,139,250,0.8)',borderWidth:1,
        borderRadius:2,order:2,yAxisID:'y',stack:'s'},
       {label:'Pipeline — Medium',data:scenMedInW,
        backgroundColor:'rgba(63,131,248,0.5)',
@@ -3192,7 +3245,7 @@ function buildScenChart(){
           const totalH = (name,amt,color)=>`<div class="ctt-total"><span>${name}</span><span style="color:${color}">${amt}</span></div>`;
 
           // Cash In builder — actual side shows collected invoices, forecast side shows outstanding/drafts/pipeline
-          const cashInH = (side, data) => {
+          const cashInH = (side, data, part) => {
             let h=`<div class="ctt-section">💰 Cash In</div>`;
             if(side==='actual'){
               if(collected.length){
@@ -3215,24 +3268,22 @@ function buildScenChart(){
                 const tot=drafts.filter(e=>e.amt>0).reduce((s,e)=>s+e.amt,0);
                 if(tot>0)h+=`<div class="ctt-row" style="padding:1px 0"><span class="ctt-name" style="color:var(--text3)">Subtotal</span><span class="ctt-amt" style="font-size:12px">${fC(tot)}</span></div>`;
               }
-              if(data.pipeHighIn>0){
+              if(data.pipeHighIn>0||data.pipeMedIn>0||data.pipeLowIn>0){
                 h+=`<div class="ctt-row" style="margin-top:4px"><span class="ctt-name" style="color:var(--text3);font-size:10px;letter-spacing:.4px">🔮 PIPELINE</span></div>`;
-                h+=rowH('High probability',fC(data.pipeHighIn),'#63b3ed');
-                if(data.pipeMedIn>0) h+=rowH('Medium probability',fC(data.pipeMedIn),'#3f83f8');
-              } else if(data.pipeMedIn>0){
-                h+=`<div class="ctt-row" style="margin-top:4px"><span class="ctt-name" style="color:var(--text3);font-size:10px;letter-spacing:.4px">🔮 PIPELINE</span></div>`;
-                h+=rowH('Medium probability',fC(data.pipeMedIn),'#3f83f8');
+                if(data.pipeHighIn>0) h+=rowH('High probability',fC(data.pipeHighIn),'#63b3ed');
+                if(data.pipeMedIn>0)  h+=rowH('Medium probability',fC(data.pipeMedIn),'#3f83f8');
+                if(data.pipeLowIn>0)  h+=rowH('Low probability',fC(data.pipeLowIn),'#a78bfa');
               }
-              if(!outstanding.length&&!drafts.length&&!data.pipeHighIn&&!data.pipeMedIn&&data.baseIn){
+              if(!outstanding.length&&!drafts.length&&!data.pipeHighIn&&!data.pipeMedIn&&!data.pipeLowIn&&data.baseIn){
                 h+=rowH('Base forecast',fC(data.baseIn));
               }
             }
-            h+=totalH('Total Cash In',fC(data.totalIn),'var(--teal)');
-            return h;
+            const _tot=totalH('Total Cash In',fC(data.totalIn),'var(--teal)');
+            return part==='total'?_tot:(part==='items'?h:h+_tot);
           };
 
           // Cash Out builder — same shape for both sides, values differ
-          const cashOutH = (data) => {
+          const cashOutH = (data, part) => {
             let h=`<div class="ctt-section" style="margin-top:8px">💸 Cash Out</div>`;
             const _cr=window._cashRules, _carry=(_cr&&_cr.carry&&mIdx===_cr.m+1&&!data.actual)?_cr.carry:0;
             if(data.baseOut) h+=rowH('Base ops',fC(data.baseOut+_carry),'var(--coral)');
@@ -3242,8 +3293,8 @@ function buildScenChart(){
             if(data.workforceBase!=null) h+=rowH('Direct Cost', fC(data.workforceBase), 'var(--text2)');
             h+=rowH('Direct Cost (change applied)',(data.workforceExtra>=0?'+':'')+fC(data.workforceExtra), data.workforceExtra>0?'var(--green)':(data.workforceExtra<0?'var(--coral)':'var(--text3)'));
             if(data.payrollSave>0) h+=rowH('Payroll saving','+'+fC(data.payrollSave),'var(--green)');
-            h+=totalH('Total Cash Out',fC(data.cashOut),'var(--coral)');
-            return h;
+            const _tot=totalH('Total Cash Out',fC(data.cashOut),'var(--coral)');
+            return part==='total'?_tot:(part==='items'?h:h+_tot);
           };
 
           const netBalRow = (data, balVal) => {
@@ -3259,19 +3310,22 @@ function buildScenChart(){
 
           if(isCurrentM && mo.fcst){
             // ── Two genuine side-by-side columns: Actual (left) vs Forecast (right) ──
-            html+=`<div style="display:flex;gap:10px;">`;
-            html+=`<div style="flex:1;min-width:0;">`;
-            html+=`<div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;border-bottom:1px solid var(--border);padding-bottom:4px;">Actual (to date)</div>`;
-            html+=cashInH('actual', mo);
-            html+=cashOutH(mo);
+            // CSS grid: each row is shared by both columns, so the sub-totals line up at the same height.
+            const _cell=(x,r)=>`<div style="min-width:0;${r?'border-left:1px dashed rgba(255,255,255,.15);padding-left:10px;':''}">${x}</div>`;
+            const _hd=(t,c)=>`<div style="font-size:10px;font-weight:700;color:${c};text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;border-bottom:1px solid var(--border);padding-bottom:4px;">${t}</div>`;
+            const _card=(lbl,val,col,sub)=>`<div style="background:rgba(255,255,255,.06);border-radius:7px;padding:7px 10px;text-align:center;margin-top:8px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">${lbl}</div><div style="font-family:var(--mono);font-weight:700;font-size:14px;color:${col}">${val}</div>${sub?`<div style="font-size:9px;color:var(--text3);margin-top:2px">${sub}</div>`:''}</div>`;
+            const _todayC=(window._db1Banks!=null)?((window._db1Banks||0)+(window._db1Safe||0)+(window._db1Projects||0)):null;
+            const _balL=(_todayC||_todayC===0)&&_todayC!==0?_todayC:balVal, _balR=mo.fcst.endBal!=null?mo.fcst.endBal:null;
+            const _nfL=mo.netFlow||0, _nfR=mo.fcst.netFlow||0;
+            html+=`<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:10px;">`;
+            html+=_cell(_hd('Actual (to date)','var(--text3)'))+_cell(_hd('🔮 Forecast (full month)','var(--teal)'),1);
+            html+=_cell(cashInH('actual',mo,'items'))+_cell(cashInH('forecast',mo.fcst,'items'),1);
+            html+=_cell(cashInH('actual',mo,'total'))+_cell(cashInH('forecast',mo.fcst,'total'),1);
+            html+=_cell(cashOutH(mo,'items'))+_cell(cashOutH(mo.fcst,'items'),1);
+            html+=_cell(cashOutH(mo,'total'))+_cell(cashOutH(mo.fcst,'total'),1);
+            html+=_cell(_card('Net flow so far',fC(_nfL),_nfL>=0?'var(--green)':'var(--coral)')+(_balL!=null?_card('Cash today',fC(_balL),_balL>=0?'var(--teal)':'var(--coral)','banks + safe + projects'):''))
+                 +_cell(_card('Net flow, full month',fC(_nfR),_nfR>=0?'var(--green)':'var(--coral)')+(_balR!=null?_card('End of month (forecast)',fC(_balR),_balR>=0?'var(--teal)':'var(--coral)','cash today + still to collect − still to pay'):''),1);
             html+=`</div>`;
-            html+=`<div style="flex:1;min-width:0;border-left:1px dashed rgba(255,255,255,.15);padding-left:10px;">`;
-            html+=`<div style="font-size:10px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;border-bottom:1px solid var(--border);padding-bottom:4px;">🔮 Forecast (full month)</div>`;
-            html+=cashInH('forecast', mo.fcst);
-            html+=cashOutH(mo.fcst);
-            html+=`</div>`;
-            html+=`</div>`;
-            html+=netBalRow(mo, balVal);
             html+=`<div style="font-size:9px;color:var(--text3);margin-top:6px;line-height:1.4;">Left: what's actually posted this month so far · Right: full-month estimate incl. remaining pipeline, tax, loan and payroll scenario adjustments.</div>`;
           } else {
             // ── Single column, as before ──
@@ -3310,14 +3364,14 @@ function buildScenChart(){
   if(t_body){
     t_body.innerHTML='';
     var todayCash = (window._db1Banks!=null) ? ((window._db1Banks||0)+(window._db1Safe||0)+(window._db1Projects||0)) : null; if(todayCash===0) todayCash=null;
-    var tRI=0,tH=0,tM=0,tO=0,tTax=0,tLoan=0,tPayroll=0,tBaseOut=0,tWork=0,tWorkBase=0,lastBvDisplay=null;
+    var tRI=0,tH=0,tM=0,tL=0,tO=0,tTax=0,tLoan=0,tPayroll=0,tBaseOut=0,tWork=0,tWorkBase=0,lastBvDisplay=null;
     scenBal.forEach(function(bv,i){
       if(i>=cash.length)return;
       if(i<winStart||i>winEnd)return;  // restrict rendered rows to the selected display period
       var ia=i<actualCount;
       var isCurrentMo = i===actualCount-1;  // the latest month — actual-to-date, but still open for the rest of the month
-      var ri=scenRevIn[i]||0,hi=scenHighIn[i]||0,mi=scenMedIn[i]||0;
-      var ti=ri+hi+mi,co=scenCashOut[i]||0,nt=ti+co;
+      var ri=scenRevIn[i]||0,hi=scenHighIn[i]||0,mi=scenMedIn[i]||0,li=scenLowIn[i]||0;
+      var ti=ri+hi+mi+li,co=scenCashOut[i]||0,nt=ti+co;
       // Break out cash out components for table display
       var c_cash=cash[i]||{};
       var isJune   = true; // scenario adjustments apply to every forecast month (already gated below)
@@ -3332,11 +3386,11 @@ function buildScenChart(){
       var baseOutV = ia ? (c_cash.cOA_op||0) : getBaseOut(i, c_cash);
       var wfBaseTbl    = getWorkforceCost(i, c_cash);  // raw MAX(M,N) — "Direct Cost (base forecast)" column
       var wfAdjTbl     = getWorkforceAdjustment(i, c_cash, workRate);
-      var nextPipeV    = isJune ? ((highPM_base[i+1]||0)+(medPM_base[i+1]||0)) * pipeRate : 0;
+      var nextPipeV    = isJune ? ((highPM_base[i+1]||0)+(medPM_base[i+1]||0)+(lowPM_base[i+1]||0)) * pipeRate : 0;
       var draftMonthV  = isJune ? (draftByIdx[i]||0) : 0;
       // Direct Cost on Pipeline — pipeline conversion added to the scenario needs its own direct cost,
       // scaled by the chosen Direct Cost %, applied in the SAME month the pipeline cash lands (no lag).
-      var directCostOnPipelineV = scenarioApplies ? -((hi+mi)*workRate) : 0;
+      var directCostOnPipelineV = scenarioApplies ? -((hi+mi+li)*workRate) : 0;
       var loanV    = scenarioApplies ? (mo_fcst ? mo_fcst.loanExtra : (isJune && i>=TAX_START && i<TAX_END ? -(loanMonthly * oblRate_sel) : 0)) : 0;
       var taxV     = scenarioApplies ? (mo_fcst ? mo_fcst.taxThisMonth : (isJune && i>=TAX_START && i<TAX_END ? -(taxLiability * taxRate / taxMonths) : 0)) : 0;
       var payV     = scenarioApplies ? (mo_fcst ? mo_fcst.payrollSave : (isJune ? (PAYROLL_MONTHLY[i]||0) * payrollCut : 0)) : 0;
@@ -3349,7 +3403,7 @@ function buildScenChart(){
       var priorBal  = scenBal[i-1]!==undefined ? scenBal[i-1] : bv;
       var bvDisplay = (isCurrentMo && mo_fcst) ? (mo_fcst.endBal!=null ? mo_fcst.endBal : priorBal + mo_fcst.netFlow) : bv;
       lastBvDisplay = bvDisplay;
-      tRI+=ri; tH+=hi; tM+=mi; tO+=coDisplay;
+      tRI+=ri; tH+=hi; tM+=mi; tL+=li; tO+=coDisplay;
       tBaseOut += ia ? (c_cash.cOA_op||0) : baseOutV;
       tTax+=taxV||0; tLoan+=loanV||0; tPayroll+=payV||0; tWork+=workV||0; tWorkBase+=((isCurrentMo&&mo_fcst)?(mo_fcst.workforceBase||0):(ia?(c_cash.wfAct||0):(wfBaseTbl||0)));
       var tr=document.createElement('tr');
@@ -3374,6 +3428,7 @@ function buildScenChart(){
               : fC(ri))
         +td(hi?fC(hi):'—','','color:#63b3ed')
         +td(mi?fC(mi):'—','','color:#3f83f8')
+        +td(li?fC(li):'—','','color:#a78bfa')
         +td(isCurrentMo && mo_fcst
               ? splitCell(fC(ti), fC(mo_fcst.totalIn))
               : fC(ti),'','font-weight:600')
@@ -3396,12 +3451,13 @@ function buildScenChart(){
     });
     if(t_foot){
       var fb=lastBvDisplay!==null?lastBvDisplay:scenBal[Math.min(winEnd,scenBal.length-1)];
-      var tNet=tRI+tH+tM+tO;
+      var tNet=tRI+tH+tM+tL+tO;
       t_foot.innerHTML='<tr><td style="text-align:left"><strong>Total</strong></td><td></td>'
         +'<td>'+fC(tRI)+'</td>'
         +'<td style="color:#63b3ed">'+fC(tH)+'</td>'
         +'<td style="color:#3f83f8">'+fC(tM)+'</td>'
-        +'<td><strong>'+fC(tRI+tH+tM)+'</strong></td>'
+        +'<td style="color:#a78bfa">'+fC(tL)+'</td>'
+        +'<td><strong>'+fC(tRI+tH+tM+tL)+'</strong></td>'
         +'<td class="neg">'+fC(tBaseOut)+'</td>'
         +'<td style="color:var(--coral)">'+(tLoan?'-'+fC(Math.abs(tLoan)):'—')+'</td>'
         +'<td style="color:var(--coral)">'+(tTax?'-'+fC(Math.abs(tTax)):'—')+'</td>'
@@ -3582,12 +3638,16 @@ function buildDSO(){
   const _actC = window._effActualCount || window._actualCount || 0;  // calendar-aware current month — see processCash()
   const _pipeStart = Math.min(L26_LABELS.length-1, (_actC - 1) + 2); // current month index + 2
   const _pipeMos   = Math.max(1, L26_LABELS.length - _pipeStart);
-  const HIGH_TOTAL  = window._pipeHigh || 0;
-  const MED_TOTAL   = window._pipeMed  || 0;
+  const _cps = colPipeSel();                                    // ticked pipeline buckets (Collections tab)
+  const HIGH_TOTAL  = _cps.H ? (window._pipeHigh || 0) : 0;
+  const MED_TOTAL   = _cps.M ? (window._pipeMed  || 0) : 0;
+  const LOW_TOTAL   = _cps.L ? (window._pipeLow  || 0) : 0;
   const colHighPM   = Array.from({length:L26_LABELS.length},(_,i)=>i>=_pipeStart ? HIGH_TOTAL/_pipeMos : 0);
   const colMedPM    = Array.from({length:L26_LABELS.length},(_,i)=>i>=_pipeStart ? MED_TOTAL/_pipeMos  : 0);
+  const colLowPM    = Array.from({length:L26_LABELS.length},(_,i)=>i>=_pipeStart ? LOW_TOTAL/_pipeMos  : 0);
   window._colHighPM = colHighPM;
   window._colMedPM  = colMedPM;
+  window._colLowPM  = colLowPM;
 
   // Update scorecards
   const ytdCollected   = colActualInv.reduce((s,v)=>s+v,0);
@@ -3597,7 +3657,8 @@ function buildDSO(){
   // outstanding + to-be-invoiced — is what Cash In Forecast means. Falls back to the old sum only if the invoice
   // data hasn't been processed yet.
   const cashInPeriod = (window._cashInPeriod!=null) ? window._cashInPeriod : (invOutstanding + notInvoiced12mo);
-  const pipelineHM     = HIGH_TOTAL + MED_TOTAL;
+  const pipelineHM     = HIGH_TOTAL + MED_TOTAL + LOW_TOTAL;
+  { const lb=colPipeLabel(_cps), e1=document.getElementById('col_fcst_p_pl_lbl'), e2=document.getElementById('col_fcst_p_sub'); if(e1) e1.textContent='Pipeline ('+lb+')'; if(e2) e2.textContent='Cash In Forecast + Pipeline ('+lb+') at the chosen %'; }
   const fcstPipelinePct = parseFloat(document.getElementById('colFcstPipelinePct')?.value || 0);  // Total Forecast + Pipeline's own Pipeline % toggle, default 0% — independent of the Scenario Builder's Pipeline % slider
   const pipelineHM_scaled = pipelineHM * fcstPipelinePct;
   const totalFcst      = cashInPeriod + pipelineHM_scaled;
@@ -3853,7 +3914,9 @@ function buildYtdExpenseCategory(){
   const norm = s => (s||'').toString().trim().toLowerCase();
 
   const baseRows = window._budBase || [];  // Budget 2026A — actual, category name col K (idx 10)
-  const fcstRows = window._budFcst || [];  // Budget 2026F_v0 — forecast, category name col J (idx 9)
+  const fcstRows = window._budFcst || [];
+  const hasV0 = !!(window._budV0Rows && window._budV0Rows.length);
+  const v0Rows = hasV0 ? window._budV0Rows : fcstRows;  // Budget 2026F_v0 — forecast, category name col J (idx 9)
   const AH = 33; // col AH = Jan-2026, first of 12 consecutive monthly columns
 
   // Both sheets have EARLIER department-header rows (e.g. "II, R&D") that coincidentally also match a
@@ -3887,20 +3950,27 @@ function buildYtdExpenseCategory(){
     for(let i=0;i<12;i++){ if(pv(totalExpRow[AH+i])>0) ytdMonths = i+1; else break; }
   }
   ytdMonths = Math.max(1, Math.min(12, ytdMonths));
+  const confMonths = ytdMonths;            // months with confirmed actuals in Budget 2026A
+  const estCount = 12 - confMonths;        // open months (e.g. Nov, Dec): forecast shown, marked est.
+  ytdMonths = 12;                          // section now covers the full year Jan–Dec
 
   const h1ExpCategories = CATEGORY_NAMES.map(name=>{
     const aRow = findRow(baseRows, 10, name); // col K
-    const fRow = findRow(fcstRows, 9, name);  // col J
+    const fRow = findRow(fcstRows, 9, name);  // col J (moving forecast, for open months)
+    const tRow = findRow(v0Rows, 9, name);    // col J (original plan = target)
     let actual = 0, target = 0;
-    if(aRow){ for(let i=0;i<ytdMonths;i++) actual += pv(aRow[AH+i]); }
-    if(fRow){ for(let i=0;i<ytdMonths;i++) target += pv(fRow[AH+i]); }
-    return {label:name, actual, target, neutral:NEUTRAL_SET.has(name), found:!!(aRow&&fRow)};
+    let est = 0;
+    if(aRow){ for(let i=0;i<confMonths;i++) actual += pv(aRow[AH+i]); }
+    if(fRow){ for(let i=confMonths;i<12;i++) est += pv(fRow[AH+i]); }          // open months: moving forecast
+    if(tRow){ for(let i=0;i<12;i++) target += pv(tRow[AH+i]); }                 // target: original plan (v0) when available
+    actual += est;   // open months use the forecast until accounts are released
+    return {label:name, actual, est, target, neutral:NEUTRAL_SET.has(name), found:!!(aRow&&fRow&&tRow)};
   });
 
   // % of Revenue — same Jan-through-ytdMonths window as the categories themselves, so it's a genuine
   // like-for-like ratio (not, say, YTD expense against full-year revenue).
   const s26ForRev = window._s26 || [];
-  const ytdRevenue = s26ForRev.slice(0, ytdMonths).reduce((s,r)=>s+(r.rA||0),0);
+  const ytdRevenue = s26ForRev.slice(0, 12).reduce((s,r,i)=>s+(i<confMonths?(r.rA||0):(r.done?(r.rA||0):(r.rF||0))),0);
   h1ExpCategories.forEach(c=>{ c.pctOfRevenue = ytdRevenue ? (c.actual/ytdRevenue*100) : null; });
 
   h1ExpCategories.forEach(c=>{
@@ -3919,8 +3989,11 @@ function buildYtdExpenseCategory(){
 
   const methodNoteEl = el('h1_exp_methodnote');
   if(methodNoteEl){
-    const lastMonthLabel = MN[Math.min(11, ytdMonths-1)] || '';
-    methodNoteEl.innerHTML = `<strong>Note on methodology:</strong> Actual and Target are both summed over the same Jan–${lastMonthLabel} window (${ytdMonths} month${ytdMonths===1?'':'s'}). This cutoff is read directly from Budget 2026A's own data (the last month with a nonzero total), not from Staging's separate "done" flag — the two sheets update on different schedules, and using Staging's flag previously pulled in a real forecast month from Budget 2026F_v0 before Budget 2026A had that month's actuals entered, inflating the apparent variance. Target is calculated by summing the forecast sheet's own monthly columns for the same months, not by using its pre-built full-year total.`;
+    const lastMonthLabel = MN[Math.min(11, confMonths-1)] || '';
+    const tgtTxt = hasV0 ? 'Target = original plan (Budget 2026F_v0), unchanged.' : '<span style="color:var(--amber)">Target currently comes from the moving forecast (Budget 2026F) because the Budget 2026F_v0 link is not set yet.</span>';
+    methodNoteEl.innerHTML = `<strong>Full year Jan–Dec.</strong> ${tgtTxt} ` + (estCount
+      ? `Jan–${lastMonthLabel} are confirmed actuals from Budget 2026A. <span class="ex-est">est.</span> ${MN.slice(confMonths,12).join(' and ')} use the latest forecast (Budget 2026F) until accounting releases the actuals; % of Revenue uses forecast revenue for those months.`
+      : `All 12 months are confirmed actuals from Budget 2026A.`);
   }
 
   const expTotalActual = h1ExpCategories.reduce((s,c)=>s+c.actual,0);
@@ -3938,8 +4011,8 @@ function buildYtdExpenseCategory(){
       ${sub?`<div class="hero-sub">${sub}</div>`:''}
     </div>`;
     expKpiGrid.innerHTML =
-      kpiCard2('YTD Target', fmt(expTotalTarget), 'var(--text)') +
-      kpiCard2('Total Actual Spend', fmt(expTotalActual), 'var(--amber)') +
+      kpiCard2('Full-Year Target', fmt(expTotalTarget), 'var(--text)') +
+      kpiCard2('Actual + Forecast Spend', fmt(expTotalActual), 'var(--amber)', estCount?`incl. ${fmt(h1ExpCategories.reduce((a,c)=>a+c.est,0))} <span class="ex-est">est.</span> (${MN.slice(confMonths,12).join(', ')})`:'') +
       kpiCard2('Total Variance', (expTotalVar>=0?'+':'')+fmt(expTotalVar), expTotalVar<=0?'var(--green)':'var(--coral)', (expTotalPct>=0?'+':'')+expTotalPct.toFixed(1)+'%') +
       kpiCard2('Budget Utilization', expUtilization.toFixed(0)+'%', expUtilization<=100?'var(--green)':'var(--coral)');
   }
@@ -3958,7 +4031,7 @@ function buildYtdExpenseCategory(){
       return `<div style="display:grid;grid-template-columns:160px 1fr 200px;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--border);">
         <div>
           <div style="font-size:12px;font-weight:600;color:var(--text2);">${c.label}</div>
-          <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:2px;">Actual: ${fmt(c.actual)}${c.pctOfRevenue!=null?' · '+c.pctOfRevenue.toFixed(1)+'% of rev':''}</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:2px;">Actual: ${fmt(c.actual)}${c.est?' est.':''}${c.pctOfRevenue!=null?' · '+c.pctOfRevenue.toFixed(1)+'% of rev':''}</div>
         </div>
         <div style="position:relative;height:22px;">
           <div style="position:absolute;top:0;left:0;right:0;height:100%;background:rgba(255,255,255,.04);border-radius:5px;"></div>
@@ -3987,7 +4060,7 @@ function buildYtdExpenseCategory(){
       return `<tr>
         <td style="padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;color:var(--text);font-weight:600;">${c.label}</td>
         <td style="${td}color:var(--text2);">${fmt(c.target)}</td>
-        <td style="${td}color:var(--text);font-weight:700;">${fmt(c.actual)}</td>
+        <td style="${td}color:var(--text);font-weight:700;">${fmt(c.actual)}${c.est?` <span class="ex-est" title="includes ${fmt(c.est)} forecast">est.</span>`:''}</td>
         <td style="${td}color:var(--text2);">${c.pctOfRevenue!=null?c.pctOfRevenue.toFixed(1)+'%':'—'}</td>
         <td style="${td}color:${c.color};font-weight:800;">${c.variance>=0?'+':''}${fmt(c.variance)}</td>
         <td style="${td}color:${c.color};font-weight:700;">${c.pctVar>=0?'+':''}${c.pctVar.toFixed(0)}%</td>
@@ -3996,7 +4069,7 @@ function buildYtdExpenseCategory(){
     }).join('') + `<tr style="background:rgba(255,255,255,.04);">
         <td style="padding:10px 12px;text-align:left;color:var(--text);font-weight:800;">Total Expenses</td>
         <td style="padding:10px 12px;text-align:right;font-family:var(--mono);color:var(--text2);font-weight:700;">${fmt(expTotalTarget)}</td>
-        <td style="padding:10px 12px;text-align:right;font-family:var(--mono);color:var(--text);font-weight:800;">${fmt(expTotalActual)}</td>
+        <td style="padding:10px 12px;text-align:right;font-family:var(--mono);color:var(--text);font-weight:800;">${fmt(expTotalActual)}${estCount?' <span class="ex-est">est.</span>':''}</td>
         <td style="padding:10px 12px;text-align:right;font-family:var(--mono);color:var(--text2);font-weight:700;">${ytdRevenue?(expTotalActual/ytdRevenue*100).toFixed(1)+'%':'—'}</td>
         <td style="padding:10px 12px;text-align:right;font-family:var(--mono);color:${expTotalVar<=0?'var(--green)':'var(--coral)'};font-weight:800;">${expTotalVar>=0?'+':''}${fmt(expTotalVar)}</td>
         <td style="padding:10px 12px;text-align:right;font-family:var(--mono);color:${expTotalVar<=0?'var(--green)':'var(--coral)'};font-weight:800;">${expTotalPct>=0?'+':''}${expTotalPct.toFixed(0)}%</td>
@@ -4038,7 +4111,7 @@ function buildYtdExpenseCategory(){
     const neutralCats = h1ExpCategories.filter(c=>c.neutral);
 
     const pts = [];
-    pts.push(`Total expenses are <b style="color:${expTotalVar<=0?'var(--green)':'var(--coral)'}">${fmt(Math.abs(expTotalVar))} (${Math.abs(expTotalPct).toFixed(0)}%) ${expTotalVar<=0?'below':'above'} target</b>, YTD actual vs YTD target (same months on both sides).`);
+    pts.push(`Total expenses are <b style="color:${expTotalVar<=0?'var(--green)':'var(--coral)'}">${fmt(Math.abs(expTotalVar))} (${Math.abs(expTotalPct).toFixed(0)}%) ${expTotalVar<=0?'below':'above'} target</b>, full-year actual (Jan–${MN[confMonths-1]}) ${estCount?'plus forecast for the open months':''} vs full-year target.`);
 
     if(overCats.length===1){
       const c=overCats[0];
@@ -4449,7 +4522,7 @@ function processInvoices(rows){
     const _tbiPeriodSel = document.getElementById('colTbiPeriodTog')?.value || '12mo';
     let _tbiMonths;
     if(_tbiPeriodSel==='2026'){
-      _tbiMonths = Math.max(1, 12 - _now.getMonth()); // months remaining in the current calendar year, incl. this one
+      _tbiMonths = window._viewYear>_now.getFullYear() ? 12 : Math.max(1, 12 - _now.getMonth()); // months remaining in the viewed year (full year if it is in the future)
     } else {
       _tbiMonths = _tbiPeriodSel==='6mo' ? 6 : 12;
     }
@@ -4469,7 +4542,7 @@ function processInvoices(rows){
     { const e=document.getElementById('col_new_count'); if(e) e.textContent = String(window._newInvList.length); }
     window._cashInMonthly     = collOutMonthly.map((v,i)=>v+collDraftMonthly[i]);
 
-    const periodLabelText = _tbiPeriodSel==='2026' ? 'through Dec 2026' : ('next '+_tbiMonths+' months');
+    const periodLabelText = _tbiPeriodSel==='2026' ? 'through Dec '+window._viewYear : ('next '+_tbiMonths+' months');
     const wtbiLabelEl = document.getElementById('col_wtbi_label');
     if(wtbiLabelEl) { wtbiLabelEl.textContent = 'Won → To Be Invoiced'; wtbiLabelEl.title = periodLabelText; }
     const fcstNpSubEl = document.getElementById('col_fcst_np_sub');
@@ -4685,6 +4758,7 @@ function processInvoices(rows){
     const _pL2 = pipeline.filter(p=>p.s==='Low').reduce((s,p)=>s+p.a,0);
     window._pipeHigh = _pH2;
     window._pipeMed  = _pM2;
+    window._pipeLow  = _pL2;
     const pipeTot = pipeline.reduce((s,p)=>s+p.a,0); // ALL rows — matches table grand total
     // Pipeline tab scorecards
     const elP=id=>document.getElementById(id);
@@ -4936,9 +5010,12 @@ function buildColChart(){
   const colDraftFull     = window._colDraft     || [];
   const colHighPMFull    = window._colHighPM    || [];
   const colMedPMFull     = window._colMedPM     || [];
+  const colLowPMFull     = window._colLowPM     || [];
   const colL26_cFull     = window._colL26_c     || ["Jan '26","Feb '26","Mar '26","Apr '26","May '26","Jun '26","Jul '26","Aug '26","Sep '26","Oct '26","Nov '26","Dec '26"];
-  const HIGH_TOTAL   = window._pipeHigh || 0;
-  const MED_TOTAL    = window._pipeMed  || 0;
+  const _cps2        = colPipeSel();
+  const HIGH_TOTAL   = _cps2.H ? (window._pipeHigh || 0) : 0;
+  const MED_TOTAL    = _cps2.M ? (window._pipeMed  || 0) : 0;
+  const LOW_TOTAL    = _cps2.L ? (window._pipeLow  || 0) : 0;
   const pipePct      = parseFloat(document.getElementById('colFcstTog')?.value||0) || 0;  // shared with the Pipeline card's %
   const usePipe      = pipePct>0;
 
@@ -4948,7 +5025,7 @@ function buildColChart(){
   const colPeriodSel = document.getElementById('colPeriodTog')?.value || '2026';
   let colWinStart, colWinEnd;
   if(colPeriodSel==='2026'){
-    colWinStart = 0; colWinEnd = Math.min(11, colL26_cFull.length-1);
+    colWinStart = Math.min(yrOff(), Math.max(0,colL26_cFull.length-1)); colWinEnd = Math.min(colWinStart+11, colL26_cFull.length-1);
   } else {
     const base = Math.max(0, _actC - 1 - 3); // 3 last actual months before the current month
     colWinStart = base;
@@ -4965,13 +5042,14 @@ function buildColChart(){
   const colDraft        = colDraftFull.slice(colWinStart, colWinEnd+1);
   const colHighPM       = colHighPMFull.slice(colWinStart, colWinEnd+1);
   const colMedPM        = colMedPMFull.slice(colWinStart, colWinEnd+1);
+  const colLowPM        = colLowPMFull.slice(colWinStart, colWinEnd+1);
   const colL26_c        = colL26_cFull.slice(colWinStart, colWinEnd+1);
 
   // Scorecards — YTD Actual stays the TRUE actual-to-date figure (unbounded by the period toggle,
   // since selecting a different forecast window shouldn't change what's already happened); Period
   // Forecast is scoped to the selected window only.
   const ytdAct  = colActualFull.reduce((s,v)=>s+(v||0),0);
-  const fcstFull= colOutstanding.reduce((s,v)=>s+v,0) + colDraft.reduce((s,v)=>s+v,0) + (HIGH_TOTAL+MED_TOTAL)*pipePct;
+  const fcstFull= colOutstanding.reduce((s,v)=>s+v,0) + colDraft.reduce((s,v)=>s+v,0) + (HIGH_TOTAL+MED_TOTAL+LOW_TOTAL)*pipePct;
   const scAct   = document.getElementById('col_sc_actual');
   const scFcst  = document.getElementById('col_sc_fcst');
   // YTD Forecast = the static (planned) cash-in forecast for the same months that already have actual collections —
@@ -5010,6 +5088,9 @@ function buildColChart(){
     datasets.push({label:'Pipeline — Medium',
       data:colMedPM.map((v,i)=>isFcst(null,i)&&v>0?v*pipePct:null),
       type:'bar', backgroundColor:'rgba(63,131,248,0.45)', borderRadius:3, order:2, stack:'s'});
+    if(LOW_TOTAL>0) datasets.push({label:'Pipeline — Low',
+      data:colLowPM.map((v,i)=>isFcst(null,i)&&v>0?v*pipePct:null),
+      type:'bar', backgroundColor:'rgba(167,139,250,0.5)', borderRadius:3, order:2, stack:'s'});
   }
   // Actual collected — solid teal
   datasets.push({
@@ -5036,6 +5117,7 @@ function buildColChart(){
     const mIdx = (window._colL26_c||[]).indexOf(label);
     const pipeH = mIdx>=0 ? ((window._colHighPM||[])[mIdx]||0)*pipePct : 0;
     const pipeM = mIdx>=0 ? ((window._colMedPM||[])[mIdx]||0)*pipePct : 0;
+    const pipeL = mIdx>=0 ? ((window._colLowPM||[])[mIdx]||0)*pipePct : 0;
 
     let html = `<div class="ctt-month">${label}</div>`;
     if(collected.length){
@@ -5056,12 +5138,13 @@ function buildColChart(){
       drafts.forEach(e=>{const nm=e.proj&&e.proj!==e.cust?`${e.cust} · ${e.proj}`:e.cust;html+=`<div class="ctt-row"><span class="ctt-name">${nm}</span><span class="ctt-amt draft">${e.amt>0?fC(e.amt):'TBD'}</span></div>`;});
       if(tot>0) html+=`<div class="ctt-total"><span>Won — not yet invoiced</span><span style="color:var(--teal)">${fC(tot)}</span></div>`;
     }
-    if(usePipe && (pipeH||pipeM)){
+    if(usePipe && (pipeH||pipeM||pipeL)){
       html+=`<div class="ctt-section" style="margin-top:8px">🔮 Pipeline (this month · ${Math.round(pipePct*100)}%)</div>`;
       if(pipeH) html+=`<div class="ctt-row"><span class="ctt-name">High probability</span><span class="ctt-amt" style="color:var(--green)">${fC(pipeH)}</span></div>`;
       if(pipeM) html+=`<div class="ctt-row"><span class="ctt-name">Medium probability</span><span class="ctt-amt" style="color:var(--amber)">${fC(pipeM)}</span></div>`;
+      if(pipeL) html+=`<div class="ctt-row"><span class="ctt-name">Low probability</span><span class="ctt-amt" style="color:#a78bfa">${fC(pipeL)}</span></div>`;
     }
-    if(!collected.length&&!outstanding.length&&!drafts.length&&!(usePipe&&(pipeH||pipeM))){
+    if(!collected.length&&!outstanding.length&&!drafts.length&&!(usePipe&&(pipeH||pipeM||pipeL))){
       html+=`<div style="color:var(--text3);font-size:11px;">No invoice detail available</div>`;
     }
     colTipEl.innerHTML=html;
@@ -5131,39 +5214,44 @@ function buildExecView(){
   const recOk=Math.abs((rA-eA)-pA)<2&&Math.abs((rF-eF)-pF)<2;
   const rec=`<details class="ex-rc"><summary>${recOk?'✓ Financial reconciliation: verified':'⚠ Financial reconciliation: differences found'}</summary><div style="margin-top:8px;line-height:1.7;">Actual: ${fC(rA)} revenue − ${fC(eA)} expenses = ${fC(rA-eA)} (reported operating profit ${fC(pA)})<br>Forecast: ${fC(rF)} − ${fC(eF)} = ${fC(rF-eF)} (reported ${fC(pF)})<br>Months included: Jan–${mLast} (${nDone} completed)</div></details>`;
   const mx=document.getElementById('ex_main');
+  const NEU='var(--text2)';
   if(mode==='ytd'){
+    const _mx=Math.max(1,Math.abs(rF),Math.abs(eF),Math.abs(pF));   // all tracks share one $ scale
     const row=(m,a,f,isExp,c0)=>{
       const gap=f-a, p=f?a/Math.abs(f)*100:0, vp=f?gap/Math.abs(f)*100:0;
       let c,dir;
-      if(isExp){c=gap>=0?'var(--amber)':'var(--coral)';dir=gap>=0?'Below forecast':'Above forecast';}
+      if(isExp){c=gap>=0?NEU:'var(--coral)';dir=gap>=0?'Below forecast':'Above forecast';}
       else{c=gap<=0?'var(--green)':'var(--coral)';dir=gap<=0?'Above forecast':'Behind forecast';}
       const pill=isExp?(gap>=0?'Under':'Over'):(gap<=0?'Ahead':'Behind');
       const fill=Math.max(0,Math.min(100,p)), short=fill<24;
       const aLbl=`<span class="ex-al">${fC(a)}</span>`;
+      const tw=Math.max(8,Math.abs(f)/_mx*100);
       return `<div class="ex-rw y4"><div class="m" style="color:${c0}">${m}</div>
-        <div><div class="ex-bb big">${short?`<span class="ex-ab">${fC(a)}</span>`:''}<i style="width:${fill}%;background:${c0}">${short?'':aLbl}</i><em style="left:100%;margin-left:-2px"></em></div>
-          <div class="ex-bl"><span>$0</span><span class="ex-fl">Forecast ${fC(f)}</span></div></div>
-        <div class="n sm">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${c};border-color:${c}">${pill}</span></div>
+        <div><div style="width:${tw}%"><div class="ex-bb big">${short?`<span class="ex-ab">${fC(a)}</span>`:''}<i style="width:${fill}%;background:${c0}">${short?'':aLbl}</i><em style="left:100%;margin-left:-2px"></em></div>
+          <div class="ex-bl"><span>$0</span><span class="ex-fl" style="color:${c0}">Forecast ${fC(f)}</span></div></div></div>
+        <div class="n sm" style="color:${c}">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${c};border-color:${c}">${pill}</span></div>
         <div class="sd" style="color:${c}">${fC(Math.abs(gap))}<small>${dir}</small><span class="ex-vp">${Math.abs(vp).toFixed(1)}% of forecast</span></div></div>`;};
     mx.innerHTML=`<div class="ex-t">YTD Performance vs Forecast</div><div class="ex-s">Actual YTD financial performance compared with forecast for the same months (a month counts once revenue is invoiced). Forecast = Budget 2026F (dynamic): once a month's actual is released, it replaces that month's forecast, so closed months show little or no variance.</div>
       <div class="ex-lg2"><span><i style="background:var(--teal)"></i>Filled bar = Actual YTD</span><span><i style="background:var(--bg3);border:1px solid var(--border2)"></i>Full track = Forecast YTD</span><span><b>%</b> = Actual as a share of forecast</span><span><b>Variance</b> = Difference between actual and forecast</span></div>
       <div class="ex-rw y4 hd"><div>Metric</div><div>Actual vs Forecast ($)</div><div style="text-align:right">Achievement</div><div style="text-align:right">Variance</div></div>
       ${row('Revenue',rA,rF,false,'var(--teal)')}${row('Expenses',eA,eF,true,'#63b3ed')}${row('Operating Profit',pA,pF,false,'var(--green)')}${rec}`;
   } else {
+    const _mx2=Math.max(1,Math.abs(fyR),Math.abs(fyE),Math.abs(fyP));   // all tracks share one $ scale
     const row=(m,a,t,isExp,c,c0)=>{
       const p=t?a/Math.abs(t)*100:0, rem=t-a, paceAmt=t*pace;
       const ahead=p>=pace*100;
-      const sc=isExp?(ahead?'var(--coral)':'var(--amber)'):(ahead?'var(--green)':'var(--coral)');
+      const sc=isExp?(ahead?'var(--coral)':NEU):(ahead?'var(--green)':'var(--coral)');
       const pill=isExp?(ahead?'Over pace':'Under pace'):(ahead?'Ahead of pace':'Behind pace');
       const fill=Math.max(0,Math.min(100,p)), short=fill<24;
-      const dir=isExp?(rem>=0?'budget remaining':'over budget'):(rem>=0?'remaining to target':'above target');
+      const tw=Math.max(8,Math.abs(t)/_mx2*100);
+      const paceLbl=pace<0.995?`<span class="ex-pa" style="right:${100-pace*100}%">Expected pace ${fC(paceAmt)} ▸</span>`:'';   // at 100% the pace equals the target — shown once, as the target
       return `<div class="ex-rw y4"><div class="m" style="color:${c0}">${m}</div>
-        <div><div class="ex-bb big">${short?`<span class="ex-ab">${fC(a)}</span>`:''}<i style="width:${fill}%;background:${c}">${short?'':`<span class="ex-al">${fC(a)}</span>`}</i><b style="left:${pace*100}%"></b><span class="ex-pa" style="right:${100-pace*100}%">Expected pace ${fC(paceAmt)} ▸</span></div>
-          <div class="ex-bl"><span>$0</span><span class="ex-fl">${isExp?'Full-year budget':'Full-year target'} ${fC(t)}</span></div></div>
-        <div class="n sm">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${sc};border-color:${sc}">${pill}</span></div>
-        <div class="sd">${fC(Math.abs(rem))}<small>${dir}</small><span class="ex-vp">${(Math.abs(rem)/Math.abs(t||1)*100).toFixed(1)}% of ${isExp?'budget':'target'}</span></div></div>`;};
+        <div><div style="width:${tw}%"><div class="ex-bb big">${short?`<span class="ex-ab">${fC(a)}</span>`:''}<i style="width:${fill}%;background:${c}">${short?'':`<span class="ex-al">${fC(a)}</span>`}</i><b style="left:${pace*100}%"></b>${paceLbl}</div>
+          <div class="ex-bl"><span>$0</span><span class="ex-fl" style="color:${c}">Full-year target ${fC(t)}</span></div></div></div>
+        <div class="n sm" style="color:${sc}">${p.toFixed(1)}%<br><span class="ex-pl" style="color:${sc};border-color:${sc}">${pill}</span></div>
+        <div class="sd">${fC(rem)}</div></div>`;};
     mx.innerHTML=`<div class="ex-t">Progress Against Full-Year Plan</div><div class="ex-s">YTD actual against annual targets and the expected pace (${nDone} of 12 months counted = ${paceTxt}; a month counts once revenue is invoiced). Targets and budget = original plan (Budget 2026F_v0, unchanged).</div>
-      <div class="ex-lg2"><span><i style="background:var(--teal)"></i>Filled bar = Actual YTD</span><span><i style="background:var(--bg3);border:1px solid var(--border2)"></i>Full track = Full-year target / budget</span><span><u class="ex-mk"></u>Amber marker = Expected pace</span><span><b>%</b> = Actual as a share of the full-year plan</span></div>
+      <div class="ex-lg2"><span><i style="background:var(--teal)"></i>Filled bar = Actual YTD</span><span><i style="background:var(--bg3);border:1px solid var(--border2)"></i>Full track = Full-year target</span><span><u class="ex-mk"></u>Amber marker = Expected pace</span><span><b>%</b> = Actual as a share of the full-year plan</span></div>
       <div class="ex-rw y4 hd"><div>Metric</div><div>Actual vs Full-Year Plan ($)</div><div style="text-align:right">% of plan</div><div style="text-align:right">Remaining</div></div>
       ${row('Revenue',rA,fyR,false,'var(--teal)','var(--teal)')}${row('Expenses',eA,fyE,true,'#63b3ed','#63b3ed')}${row('Operating Profit',pA,fyP,false,pA>=0?'var(--green)':'var(--coral)','var(--green)')}${rec}`;
   }
@@ -5240,6 +5328,12 @@ function switchSubTab(view, btn){
   },50);
 }
 
+// Pipeline buckets included in the scenario (tick several). The % dropdown is applied on top of the ticked buckets.
+function pipeSel(){ const g=id=>{const e=document.getElementById(id);return e?e.checked:null;}; const L=g('pp_low'),M=g('pp_med'),H=g('pp_high'); return {L:L===null?false:L, M:M===null?true:M, H:H===null?true:H}; }
+function pipeSelSync(){ const x=pipeSel(), set=(id,v)=>{const e=document.getElementById(id);if(e)e.checked=v;}; set('pp_all',x.L&&x.M&&x.H); set('pp_none',!x.L&&!x.M&&!x.H); }
+function pipeSelAll(cb){ if(cb.checked){['pp_low','pp_med','pp_high'].forEach(id=>{const e=document.getElementById(id);if(e)e.checked=true;});} else {cb.checked=true; return;} pipeSelSync(); buildScenChart(); }
+function pipeSelNone(cb){ if(cb.checked){['pp_low','pp_med','pp_high'].forEach(id=>{const e=document.getElementById(id);if(e)e.checked=false;});} else {cb.checked=true; return;} pipeSelSync(); buildScenChart(); }
+function pipeSelChange(){ pipeSelSync(); buildScenChart(); }
 function saveScenDefault(){
   const vals={
     pipe:      document.getElementById('scen_pipe')?.value||'1',
@@ -5247,7 +5341,8 @@ function saveScenDefault(){
     tax:       document.getElementById('scen_tax')?.value||'1',
     payroll:   document.getElementById('scen_payroll')?.value||'0',
     workforce: document.getElementById('scen_workforce')?.value||'0.25',
-    period:    document.getElementById('scen_period')?.value||'2026'
+    period:    document.getElementById('scen_period')?.value||'2026',
+    pipeSel:   pipeSel()
   };
   try{ localStorage.setItem('scen_defaults', JSON.stringify(vals)); }catch(e){}
   const note=document.getElementById('scen_default_note');
@@ -5266,6 +5361,7 @@ function loadScenDefaults(){
     set('scen_payroll',    vals.payroll);
     set('scen_workforce',  vals.workforce);
     { const per=document.getElementById('scen_period'); if(per && vals.period && [...per.options].some(o=>o.value===vals.period)) per.value=vals.period; }
+    if(vals.pipeSel){ const sel=vals.pipeSel, set=(id,v)=>{const e=document.getElementById(id);if(e)e.checked=!!v;}; set('pp_low',sel.L); set('pp_med',sel.M); set('pp_high',sel.H); pipeSelSync(); }
     const note=document.getElementById('scen_default_note');
     if(note) note.textContent='Default loaded';
     setTimeout(()=>{const n=document.getElementById('scen_default_note');if(n)n.textContent='';},2000);
@@ -5279,6 +5375,14 @@ function saveCashInForecastPeriodDefault(){
   if(note){note.textContent='Saved ✓';setTimeout(()=>{if(note)note.textContent='';},2000);}
 }
 
+// Collections: pipeline buckets included (tick several). Two groups of boxes exist (card + chart) and are kept in sync.
+function colPipeSel(){ const g=c=>{const e=document.querySelector('.'+c);return e?e.checked:null;}; const L=g('cps-low'),M=g('cps-med'),H=g('cps-high'); return {L:L===null?false:L, M:M===null?true:M, H:H===null?true:H}; }
+function colPipeSet(L,M,H){ const set=(c,v)=>document.querySelectorAll('.'+c).forEach(e=>e.checked=v);
+  set('cps-low',L); set('cps-med',M); set('cps-high',H); set('cps-all',L&&M&&H); set('cps-none',!L&&!M&&!H); }
+function colPipeAll(cb){ if(!cb.checked){ cb.checked=true; return; } colPipeSet(true,true,true); buildDSO(); }
+function colPipeNone(cb){ if(!cb.checked){ cb.checked=true; return; } colPipeSet(false,false,false); buildDSO(); }
+function colPipeChange(cb){ const grp=cb.closest('.cps'); const q=c=>grp.querySelector('.'+c).checked; colPipeSet(q('cps-low'),q('cps-med'),q('cps-high')); buildDSO(); }
+function colPipeLabel(x){ const n=[x.H?'High':null,x.M?'Medium':null,x.L?'Low':null].filter(Boolean); return n.length?n.join(' + '):'none'; }
 function setPipelinePct(v){
   const a=document.getElementById('colFcstPipelinePct'), b=document.getElementById('colFcstTog');
   if(a) a.value=v; if(b) b.value=v;
@@ -5287,7 +5391,7 @@ function setPipelinePct(v){
 function saveColChartDefault(){
   const period=document.getElementById('colPeriodTog')?.value||'2026';
   const pct=document.getElementById('colFcstTog')?.value||'0';
-  try{ localStorage.setItem('col_chart_default', JSON.stringify({period,pct})); }catch(e){}
+  try{ localStorage.setItem('col_chart_default', JSON.stringify({period,pct,sel:colPipeSel()})); }catch(e){}
   const note=document.getElementById('colChartDefaultNote');
   if(note){note.textContent='Saved ✓';setTimeout(()=>{note.textContent='';},2000);}
 }
@@ -5298,6 +5402,7 @@ function loadColChartDefault(){
     const per=document.getElementById('colPeriodTog'), a=document.getElementById('colFcstPipelinePct'), b=document.getElementById('colFcstTog');
     if(per && [...per.options].some(o=>o.value===d.period)) per.value=d.period;
     if(a && [...a.options].some(o=>o.value===d.pct)){ a.value=d.pct; if(b) b.value=d.pct; }
+    if(d.sel) colPipeSet(!!d.sel.L,!!d.sel.M,!!d.sel.H);
   }catch(e){}
 }
 function loadCashInForecastPeriodDefault(){
@@ -5575,6 +5680,7 @@ function goTab(id,el){
   setTimeout(()=>{const activePage=document.querySelector('.page.active');Object.entries(charts).forEach(([k,c])=>{try{const canvas=c.canvas;if(canvas&&activePage&&activePage.contains(canvas))c.resize();}catch(e){}});},50);
 }
 
+applyViewYearUI();
 loadAllData();
 
 </script>
