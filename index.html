@@ -802,7 +802,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
   <div class="cf-sec">
     <div class="cf-sec-h"><span class="cf-sec-t">Current Cash Position</span><span class="cf-sec-s">Total available cash and breakdown by source</span></div>
     <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:16px;">
-      <div class="cf-card total"><div class="cf-ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div><div><div class="cf-lbl">Total Cash</div><div class="cf-val" id="cm_total_cash">—</div><div class="cf-cap">Total available cash</div><div class="cf-cap" id="cm_total_chg" style="margin-top:6px;font-weight:700;display:none;"></div></div></div>
+      <div class="cf-card total"><div class="cf-ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div><div><div class="cf-lbl">Total Cash</div><div class="cf-val" id="cm_total_cash">—</div><div class="cf-cap">Total available cash</div><div class="cf-cap" id="cm_total_chg_wk" style="margin-top:6px;font-weight:700;display:none;"></div><div class="cf-cap" id="cm_total_chg" style="margin-top:2px;font-weight:700;display:none;"></div></div></div>
       <div class="cf-card tl"><div class="cf-ic"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg></div><div><div class="cf-lbl">Banks</div><div class="cf-val" id="cm_banks" style="font-size:26px;">—</div><div class="cf-cap">Bank account balances</div></div></div>
       <div class="cf-card tl"><div class="cf-ic"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h12v3M3 7v10a2 2 0 002 2h14a1 1 0 001-1V9a1 1 0 00-1-1H5a2 2 0 01-2-1zM16 13.5h2"/></svg></div><div><div class="cf-lbl">Safe</div><div class="cf-val" id="cm_safe" style="font-size:26px;">—</div><div class="cf-cap">Physical cash on hand</div></div></div>
       <div class="cf-card tl"><div class="cf-ic"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div><div><div class="cf-lbl">Projects</div><div class="cf-val" id="cm_projects" style="font-size:26px;">—</div><div class="cf-cap">Project-held cash</div></div></div>
@@ -1712,7 +1712,7 @@ async function loadAllData(){
     updateCfAsOf(); applyViewYearUI();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v199 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v200 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -4866,7 +4866,7 @@ function processDB1(rows){
       const projects = pv(dataRow[ci(iP,3)]);
       const loans    = pv(dataRow[ci(iL,13)]);
       const taxes    = pv(dataRow[ci(iT,14)]);
-      window._db1Banks=banks;window._db1Safe=safe;window._db1Projects=projects;
+      window._db1Banks=banks;window._db1Safe=safe;window._db1Projects=projects; if(window._cashWeekRender) window._cashWeekRender();
       window._db1Loans=loans;window._db1Taxes=taxes;
       const s=(id,v,neg=false)=>{const el=document.getElementById(id);if(el)el.textContent=neg?(v?'-'+fC(Math.abs(v)):'—'):fC(v);};
       s('cm_banks',banks);s('cm_safe',safe);s('cm_projects',projects);
@@ -5620,6 +5620,20 @@ function processSafePosition(rows){
     let best=null; cols.slice(0,-1).forEach(c=>{ if((latest.d-c.d)/86400000>=5){ if(!best||Math.abs(c.d-target)<Math.abs(best.d-target)) best=c; } });
     if(!best) return;
     window._posPrev=best; window._posLatest=latest;
+    // Weekly change: baseline = the Cash Position column closest to 7 days before the latest one (at least 3 days earlier)
+    { const tw=new Date(latest.d); tw.setDate(tw.getDate()-7);
+      let wk=null; cols.slice(0,-1).forEach(c=>{ if((latest.d-c.d)/86400000>=3){ if(!wk||Math.abs(c.d-tw)<Math.abs(wk.d-tw)) wk=c; } });
+      window._posWeek=wk;
+      window._cashWeekRender=function(){
+        const el=document.getElementById('cm_total_chg_wk'); const w=window._posWeek;
+        if(!el||!w||window._db1Banks==null){ if(el) el.style.display='none'; return; }
+        const totalNow=(window._db1Banks||0)+(window._db1Safe||0)+(window._db1Projects||0);
+        const chg=totalNow-w.total, pct=w.total?Math.abs(chg/w.total*100):null;
+        const days=Math.round((latest.d-w.d)/86400000);
+        el.innerHTML=(chg>=0?'<span style="color:var(--green)">▲ +':'<span style="color:var(--coral)">▼ -')+fC(Math.abs(chg))+(pct!==null?' ('+pct.toFixed(1)+'%)':'')+'</span> vs last week · '+w.d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(days>9?' ('+days+' days ago)':'');
+        el.style.display='block';
+      };
+      window._cashWeekRender(); }
     // Override the stale DB1 B18:D18 baseline with the Cash Position tab (always current)
     if(window._db1Banks!=null){
       const totalNow=(window._db1Banks||0)+(window._db1Safe||0)+(window._db1Projects||0);
