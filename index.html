@@ -104,6 +104,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .sv{font-size:20px;font-weight:700;font-family:var(--mono);}
 .sv.g{color:var(--green);}.sv.r{color:var(--coral);}.sv.t{color:var(--teal);}.sv.a{color:var(--amber);}.sv.w{color:var(--text);}
 .ts{font-family:var(--font);font-size:12px;font-weight:600;color:var(--teal);background:var(--bg3);border:1.5px solid rgba(15,184,184,.5);border-radius:8px;padding:6px 26px 6px 11px;appearance:none;cursor:pointer;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%230fb8b8' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+.pp-row{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:-6px;}
+.pp-chip{font-family:var(--font);font-size:12px;font-weight:600;color:var(--teal);background:var(--bg3);border:1.5px solid rgba(15,184,184,.5);border-radius:8px;padding:5px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none;}
+.pp-chip input{accent-color:var(--teal);margin:0;cursor:pointer;}
+.pp-chip:has(input:checked){background:rgba(15,184,184,.16);border-color:var(--teal);}
 .tl{font-size:12px;color:var(--text3);font-weight:600;}
 .yc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
 .yyy{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--text3);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
@@ -890,13 +894,6 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
           <option value="0.75">75% — Optimistic</option>
           <option value="1" selected>100% — Full potential</option>
         </select>
-        <div style="display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:7px;font-size:11px;color:var(--text2);" title="Choose which pipeline buckets feed the scenario; the % above is then applied to them">
-          <label style="cursor:pointer"><input type="checkbox" id="pp_all" onchange="pipeSelAll(this)"> All</label>
-          <label style="cursor:pointer"><input type="checkbox" id="pp_none" onchange="pipeSelNone(this)"> None</label>
-          <label style="cursor:pointer"><input type="checkbox" id="pp_low" onchange="pipeSelChange()"> Low</label>
-          <label style="cursor:pointer"><input type="checkbox" id="pp_med" onchange="pipeSelChange()" checked> Medium</label>
-          <label style="cursor:pointer"><input type="checkbox" id="pp_high" onchange="pipeSelChange()" checked> High</label>
-        </div>
       </div>
 
       <!-- Loans -->
@@ -947,6 +944,16 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
           <option value="0.25" selected>25% — Mid (Base)</option>
           <option value="0.30">30% — High</option>
         </select>
+      </div>
+
+      <!-- Pipeline buckets: own row, styled like the dropdowns -->
+      <div class="pp-row" title="Choose which pipeline buckets feed the scenario; the % in the Pipeline dropdown is then applied to them">
+        <span class="tl">Pipeline buckets</span>
+        <label class="pp-chip"><input type="checkbox" id="pp_all" onchange="pipeSelAll(this)"> All</label>
+        <label class="pp-chip"><input type="checkbox" id="pp_none" onchange="pipeSelNone(this)"> None</label>
+        <label class="pp-chip"><input type="checkbox" id="pp_low" onchange="pipeSelChange()"> Low</label>
+        <label class="pp-chip"><input type="checkbox" id="pp_med" onchange="pipeSelChange()" checked> Medium</label>
+        <label class="pp-chip"><input type="checkbox" id="pp_high" onchange="pipeSelChange()" checked> High</label>
       </div>
 
       <!-- Scorecards + Set Default -->
@@ -1697,6 +1704,7 @@ async function loadAllData(){
     const[stRows,cashRows,revRows,db1Rows,invRows,cffRows,budBaseRows,budFcstRows]=await Promise.all([fetchCSV(URLS.staging),fetchCSV(URLS.cash),fetchCSV(URLS.revenues),fetchCSV(URLS.db1),fetchCSV(URLS.invoices),fetchCSV(URLS.cff),fetchCSV(URLS.budBase),fetchCSV(URLS.budFcst)]);
     window._cfaRows = await fetchCSV(URLS.cfa).catch(()=>null);   // CF_a line-by-line actuals (optional — cash rules are skipped if unavailable)
     window._cffRowsRaw = cffRows;
+    window._db1RowsRaw = db1Rows;
     window._budV0Rows = URLS.budV0 ? await fetchCSV(URLS.budV0).catch(()=>null) : null;
     window._cffFrozenRows = URLS.cffFrozen ? await fetchCSV(URLS.cffFrozen).catch(()=>null) : null;
     processStaging(stRows);
@@ -1712,7 +1720,7 @@ async function loadAllData(){
     updateCfAsOf(); applyViewYearUI();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v201 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v205 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -2436,7 +2444,14 @@ function applyCashRules(cash){
     cash[m].cOA_op -= estTotal;                                              // outflows are negative
     [m,m+1].forEach(j=>{ if(cash[j].balA) cash[j].balA -= estTotal; });      // keep the actual-balance chain consistent
     cash[m+1].cOutF2 -= carry;
-    window._cashRules={m, est, estTotal, carry, flag, payBase};
+    // Salaries paid so far in the open month: DB1 cell labelled "Salaries paid this month to date" (if filled), otherwise the CF_a payroll cell of the open month.
+    // Payments settle the rolled-over salaries of the closed month FIRST, then the open month's own salaries.
+    let payPaid=null, paidSrc='CF_a';
+    try{ const dr=(window._db1RowsRaw||[]).find(r=>/salar(y|ies)\s*paid/i.test(String((r&&r[0])||'')));
+      if(dr && String(dr[1]||'').trim()!==''){ payPaid=Math.abs(pv(dr[1]))||0; paidSrc='DB1'; } }catch(e){}
+    if(payPaid===null){ const r=lab(cfa,'Payroll'); payPaid=r?(Math.abs(pv(r[colIdx+1]))||0):0; }
+    const carryPaid=Math.min(payPaid,carry), carryLeft=Math.max(0,carry-carryPaid);
+    window._cashRules={m, est, estTotal, carry, carryPaid, carryLeft, payPaid, paidSrc, flag, payBase};
     const mn=MN[m], nx=MN[(m+1)%12];
     const txt = '<span class="ex-est">est.</span> '+(estTotal?mn+' accounts not released yet: '+fC(estTotal)+' of '+mn+' cash out is estimated at forecast ('+est.map(e=>e.line.toLowerCase()).join(', ')+'); it is replaced by the real figures once CF_f row 2 for '+mn+' is set to Actual. ':'')+(carry?fC(carry)+' of '+mn+' salaries not yet paid is added to the '+nx+' forecast cash out.':'');
     document.querySelectorAll('.cash-rules-note').forEach(n=>{n.innerHTML=txt;n.style.display='block';});
@@ -3287,7 +3302,11 @@ function buildScenChart(){
             let h=`<div class="ctt-section" style="margin-top:8px">💸 Cash Out</div>`;
             const _cr=window._cashRules, _carry=(_cr&&_cr.carry&&mIdx===_cr.m+1&&!data.actual)?_cr.carry:0;
             if(data.baseOut) h+=rowH('Base ops',fC(data.baseOut+_carry),'var(--coral)');
-            if(_carry) h+=rowH(`<span class="ex-est">est.</span> ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][_cr.m]} salaries rolled over`,fC(-_carry),'var(--coral)');
+            if(_carry){ const _mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][_cr.m];
+              h+=rowH(`<span class="ex-est">est.</span> ${_mn} salaries rolled over`,fC(-_carry),'var(--coral)');
+              h+=_cr.carryLeft>0
+                ? rowH(`<span style="font-size:11px;color:var(--text3)">↳ paid ${fC(_cr.carryPaid)} · still to pay</span>`,fC(-_cr.carryLeft),'var(--amber)')
+                : rowH(`<span style="font-size:11px;color:var(--green)">↳ paid ${fC(_cr.carryPaid)}</span>`,'<span style="color:var(--green)">✓ paid</span>','var(--green)'); }
             if(data.loanExtra<0) h+=rowH('Loan repayment',fC(data.loanExtra),'var(--coral)');
             if(data.taxThisMonth<0) h+=rowH('Tax',fC(data.taxThisMonth),'var(--coral)');
             if(data.workforceBase!=null) h+=rowH('Direct Cost', fC(data.workforceBase), 'var(--text2)');
@@ -3419,7 +3438,7 @@ function buildScenChart(){
       };
       var _cr = window._cashRules;
       var estTag = (_cr && i===_cr.m && _cr.estTotal) ? ' <span class="ex-est">est.</span>' : '';
-      var typeLabel = isCurrentMo ? 'OPEN MONTH · FORECAST' : ((_cr && i===_cr.m) ? 'ACTUAL · ACCOUNTS PENDING' : (ia?'ACTUAL':'FORECAST'));
+      var typeLabel = isCurrentMo ? 'OPEN MONTH · FORECAST' : ((_cr && i===_cr.m) ? (_cr.flag==='Actual'?'ACTUAL · RELEASED':'ACTUAL · ACCOUNTS PENDING') : (ia?'ACTUAL':'FORECAST'));
       var typeColor = (isCurrentMo || (_cr && i===_cr.m)) ? 'var(--amber)' : (ia?'var(--teal)':'var(--amber)');
       tr.innerHTML=td(t_L26[i]||i,'','text-align:left;font-family:var(--font)')
         +td(typeLabel,'','font-size:10px;color:'+typeColor)
@@ -3480,13 +3499,13 @@ function buildPendingMonths(){
   const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   if(!cfa||!cff||mCur<1||mCur>11||!sm[mCur]||!sm[mCur].fcst){ card.style.display='none'; return; }
   const mPrev=mCur-1, fz=(window._cffFrozenRows&&window._cffFrozenRows.length)?window._cffFrozenRows:null;
-  const readLines=(rows,idx)=>{ const o={}; rows.slice(18,48).forEach(r=>{ if((r[0]||'').toString().trim()==='Cash Out'){ let l=(r[3]||'').toString().trim(); if(l==='Project Cost') l='Workforce'; if(l) o[l]=(o[l]||0)+(Math.abs(pv(r[17+idx]))||0); } }); return o; };
+  const readLines=(rows,idx)=>{ const o={}; rows.slice(18,48).forEach(r=>{ if((r[0]||'').toString().trim()==='Cash Out'){ let l=(r[3]||'').toString().trim(); if(l) o[l]=(o[l]||0)+(Math.abs(pv(r[17+idx]))||0); } }); return o; };
   const tag='<span class="ex-est">est.</span>';
   const td=(v,st)=>'<td style="text-align:right;'+(st||'')+'">'+v+'</td>';
   const th=(h)=>'<th style="text-align:right">'+h+'</th>';
   const money=v=>v?fC(v):'—';
   const order=['Payroll','Workforce','Project Cost','Incentives','Communication','R&D','Subscriptions OP','Subscriptions BD','Online ads and other marketing','Office, Rent & Utilities','Services and other','Accounting','Interest','Taxes','Insurance','Intern account'];
-  const nice={'Workforce':'Workforce & project cost','Subscriptions OP':'Subscriptions (R&D)','Subscriptions BD':'Subscriptions (BD)','Online ads and other marketing':'Online ads & marketing','Office, Rent & Utilities':'Office, rent & utilities','Services and other':'Services & other'};
+  const nice={'Workforce':'Workforce','Project Cost':'Project cost','Subscriptions OP':'Subscriptions (R&D)','Subscriptions BD':'Subscriptions (BD)','Online ads and other marketing':'Online ads & marketing','Office, Rent & Utilities':'Office, rent & utilities','Services and other':'Services & other'};
   const sortKeys=(keys)=>keys.sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
   let html='';
   // ── Previous (closed) month — only while its accounts are pending ──
@@ -3497,18 +3516,20 @@ function buildPendingMonths(){
     let rows=keys.map(k=>{ const f=F[k]||0,a=A[k]||0,e=E[k]||0; tF+=f;tA+=a;tE+=e;
       const note = k==='Payroll' && cr.carry ? '<span style="color:var(--amber)">'+fC(cr.carry)+' not yet paid → rolls to '+MN[mCur]+'</span>' : (e?tag+' kept at forecast until accounts are released':'');
       return '<tr><td style="text-align:left">'+(nice[k]||k)+'</td>'+td(money(f))+td(money(a))+td(e?fC(e):'—','color:var(--amber)')+td((a+e)?'<strong>'+fC(a+e)+'</strong>':'—')+'<td style="text-align:left;font-size:11px;">'+note+'</td></tr>'; }).join('');
-    html+='<div style="font-size:12px;font-weight:700;color:var(--amber);margin:4px 0 6px;">'+MN[mPrev]+" '26 — closed, accounts not yet released</div>"
+    html+=(cr.flag==='Actual'
+      ? '<div style="font-size:12px;font-weight:700;color:var(--green);margin:4px 0 6px;">'+MN[mPrev]+" '26 — accounts released (actuals) · shown for the payroll carry-over</div>"
+      : '<div style="font-size:12px;font-weight:700;color:var(--amber);margin:4px 0 6px;">'+MN[mPrev]+" '26 — closed, accounts not yet released</div>")
       +'<div style="overflow-x:auto"><table class="vt" style="min-width:640px"><thead><tr><th style="text-align:left">Line</th>'+th('Forecast'+(fz?' (frozen)':''))+th('Paid')+th('Estimated')+th('Cash out used')+'<th style="text-align:left">Note</th></tr></thead><tbody>'+rows
       +'</tbody><tfoot><tr><td style="text-align:left"><strong>Total</strong></td>'+td(fC(tF))+td(fC(tA))+td(fC(tE),'color:var(--amber)')+td('<strong>'+fC(tA+tE)+'</strong>')+'<td></td></tr></tfoot></table></div>';
   }
   // ── Open month ──
   const f=sm[mCur].fcst, A=readLines(cfa,mCur), F=readLines(cff,mCur);
   const carry=(cr&&cr.m===mPrev)?cr.carry:0;
-  const payPaid=A['Payroll']||0, toPrev=Math.min(payPaid,carry), toCur=payPaid-toPrev;
+  const payPaid=(cr&&cr.payPaid!=null)?cr.payPaid:(A['Payroll']||0), toPrev=Math.min(payPaid,carry), toCur=payPaid-toPrev;
   const rowsD=[]; let tF=0,tP=0;
   const add=(label,fc,pd,note)=>{ if(!fc&&!pd) return; tF+=fc; tP+=pd; const left=fc-pd;
     rowsD.push('<tr><td style="text-align:left">'+label+'</td>'+td(money(fc))+td(money(pd))+td(left>0?'<strong>'+fC(left)+'</strong>':(left<0?'<span style="color:var(--amber)">paid '+fC(-left)+' over</span>':'—'))+'<td style="text-align:left;font-size:11px;color:var(--text3)">'+(note||'')+'</td></tr>'); };
-  if(carry) add(tag+' '+MN[mPrev]+' salaries (rolled over)',carry,toPrev,'paid first, from '+MN[mCur]+' payroll');
+  if(carry) add(tag+' '+MN[mPrev]+' salaries (rolled over)',carry,toPrev,(carry-toPrev<=0?'<span style="color:var(--green);font-weight:700">✓ paid</span> from '+MN[mCur]+' payroll':'paid first, from '+MN[mCur]+' payroll · '+fC(carry-toPrev)+' still to pay')+(cr&&cr.paidSrc==='DB1'?' · paid amount from DB1':''));
   add('Payroll — '+MN[mCur]+' salaries',F['Payroll']||0,toCur,'');
   sortKeys(Array.from(new Set(Object.keys(A).concat(Object.keys(F)))).filter(k=>k!=='Payroll')).forEach(k=>add(nice[k]||k,F[k]||0,A[k]||0,''));
   const sumLines=Object.keys(F).reduce((s,k)=>s+F[k],0)+carry, engineF=Math.abs(f.cashOut||0);
