@@ -1051,6 +1051,7 @@ details.ex-rc summary{cursor:pointer;color:var(--green);font-weight:600;}
     <div class="ps l"><div class="psl">Low Probability</div><div class="psv" id="ps_low">—</div></div>
     <div class="ps tot"><div class="psl">Total Pipeline</div><div class="psv" id="ps_total">—</div></div>
   </div>
+  <div id="pipe_hist" style="display:none;margin:0 0 14px;padding:14px 16px;border:1px solid var(--border2);border-radius:10px;background:var(--bg3);"></div>
   <div class="pl">
     <div class="ptc">
       <div style="padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;">
@@ -1622,6 +1623,7 @@ const URLS = {
   invoices: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1097401785&single=true&output=csv',
   cfa:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=286140871&single=true&output=csv',
   budV0:    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=983623975&single=true&output=csv',   // optional: published CSV link of the Budget 2026F_v0 tab (original plan). Used as the Target in Expenses by Category; falls back to Budget 2026F if empty
+  lost:     'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=418452345&single=true&output=csv',   // LOST tab: lost opportunities, 'Date marked lost' in column A
   cffFrozen: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=775407740&single=true&output=csv',   // optional: published CSV link of the frozen CF_f copy (values-only snapshot taken before a month is set to Actual)
   cff:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1467204008&single=true&output=csv',
   budBase:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=444496913&single=true&output=csv',
@@ -1713,14 +1715,16 @@ async function loadAllData(){
     processDB1(db1Rows);
     loadCashInForecastPeriodDefault();
     loadColChartDefault();
+    window._lostRows = URLS.lost ? await fetchCSV(URLS.lost).catch(()=>null) : null;
     processInvoices(invRows);
+    try{ buildPipeHistory(); }catch(e){ console.warn('pipe history',e); }
     processCFF(cffRows);
     processBudget(budBaseRows, budFcstRows);
     loadScenDefaults();
     updateCfAsOf(); applyViewYearUI();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v205 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v207 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -3770,6 +3774,79 @@ function trackPipeline(){
   D.newTot=D.newItems.reduce((t,x)=>t+x.a,0); D.movedTot=D.moved.reduce((t,x)=>t+x.a,0); D.droppedTot=D.dropped.reduce((t,x)=>t+x.a,0);
   window._pipeDelta=D;
 }
+// ── PIPELINE HISTORY — New / Lost / Converted over 1, 3 or 6 months ──
+// New  = Invoice tracker pipeline rows (and LOST rows) whose "Date added" falls in the period
+// Lost = LOST tab rows whose "Date marked lost" (column A) falls in the period
+// Converted = Pipeline-won rows whose "Date won" (optional column) falls in the period
+function setPipeHist(n){ try{localStorage.setItem('pipe_hist_p',String(n));}catch(e){} buildPipeHistory(); }
+function buildPipeHistory(){
+  const box=document.getElementById('pipe_hist'); if(!box) return;
+  const rows=window._invRowsCache, C=window._invoiceColMap;
+  if(!rows||!C){ box.style.display='none'; return; }
+  let N=parseInt(localStorage.getItem('pipe_hist_p')); if(![1,3,6].includes(N)) N=1;
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const pd=raw=>{ if(!raw) return null; const t=String(raw).trim(); if(!t) return null;
+    let m=t.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); if(m){ const d=new Date(+m[1],+m[2]-1,+m[3]); return isNaN(d)?null:d; }
+    m=t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if(m){ const d=new Date(+m[3],+m[2]-1,+m[1]); return isNaN(d)?null:d; }
+    const d=new Date(t); return isNaN(d)?null:d; };
+  const isNum=v=>{ const t=String(v==null?'':v).replace(/[\$,\s]/g,''); return t!==''&&/^-?[\d.]+$/.test(t); };
+  const normB=v=>{ const t=String(v||'').trim().toLowerCase(); return t==='high'?'High':t==='medium'?'Medium':t==='low'?'Low':''; };
+  const today=new Date(); today.setHours(23,59,59,999);
+  const start=new Date(today.getFullYear(), today.getMonth()-N, today.getDate());
+  const inW=d=>d&&d>=start&&d<=today;
+  const hdr=(rows[0]||[]).map(h=>String(h||'').trim().toLowerCase());
+  const iAdd=hdr.findIndex(h=>/^date[ _]?added$/.test(h)), iWon=hdr.findIndex(h=>/^date[ _]?won$/.test(h));
+  const NEW=[], LOST=[], WON=[]; let wonUndated=0, lostUndated=0, addedMissing=0;
+  for(let i=1;i<rows.length;i++){ const r=rows[i]; const ps=String(r[C.paymentStatus]||'').trim().toLowerCase();
+    if(ps!=='pipeline'&&ps!=='pipeline-won') continue;
+    const won=ps==='pipeline-won';
+    const it={c:r[C.customer]||'',p:r[C.project]||'',b:won?'High':normB(r[C.status]),a:pv(r[C.amountNoVat]||'')};
+    if(iAdd>=0){ const d=pd(r[iAdd]); if(!d) addedMissing++; else if(inW(d)) NEW.push(Object.assign({d},it)); }
+    if(won){ if(iWon>=0){ const d=pd(r[iWon]); if(!d) wonUndated++; else if(inW(d)) WON.push(Object.assign({d},it)); } else wonUndated++; }
+  }
+  const lr=window._lostRows;
+  if(lr){ for(let i=1;i<lr.length;i++){ const r=lr[i]; if(!r||!r.some(x=>String(x||'').trim())) continue;
+      const dl=pd(r[0]); if(!dl){ lostUndated++; continue; }
+      const newLayout=/^pipeline/i.test(String(r[2]||'').trim());
+      const c=newLayout?r[6]:r[2], p=r[7]||'';
+      const a=isNum(r[10])?pv(String(r[10])):pv(String(r[11]||''));
+      let b=''; [3,12,13,14].some(ix=>{ b=normB(r[ix]); return !!b; });
+      const it={c:c||'',p,b,a,d:dl};
+      if(inW(dl)) LOST.push(it);
+      if(newLayout&&iAdd>=0){ const da=pd(r[8]); if(inW(da)) NEW.push(Object.assign({},it,{d:da})); }
+  } }
+  const tot=a=>a.reduce((t,x)=>t+(x.a||0),0);
+  const byB=a=>['High','Medium','Low'].map(k=>{ const g=a.filter(x=>x.b===k); return g.length?'<span style="color:var(--text3)">'+k[0]+'</span> '+fC(tot(g)):''; }).filter(Boolean).join(' · ');
+  const dstr=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const card=(title,col,arr,note)=>{
+    const list=arr.slice().sort((x,y)=>(y.a||0)-(x.a||0)).map(x=>'<div style="display:flex;gap:8px;justify-content:space-between;padding:3px 0;border-top:1px solid var(--border2);font-size:11px;"><span style="color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+esc(x.p)+'">'+esc(x.c)+(x.p?' — '+esc(String(x.p).replace(/^\[[^\]]*\]\s*-?\s*/,'')):'')+'</span><span style="white-space:nowrap;color:var(--text3);">'+(x.b?x.b[0]+' · ':'')+(x.d?dstr(x.d)+' · ':'')+'<b style="color:var(--text)">'+fC(x.a||0)+'</b></span></div>').join('');
+    return '<div style="flex:1 1 220px;min-width:220px;border:1px solid var(--border2);border-radius:8px;padding:10px 12px;background:rgba(255,255,255,.02);">'
+      +'<div class="tl" style="margin-bottom:4px;">'+title+'</div>'
+      +'<div style="font-size:22px;font-weight:800;color:'+col+';font-family:var(--mono);">'+fC(tot(arr))+'</div>'
+      +'<div style="font-size:11px;color:var(--text3);margin:2px 0 4px;">'+arr.length+' deal'+(arr.length===1?'':'s')+(arr.length?' · '+byB(arr):'')+'</div>'
+      +(note?'<div style="font-size:11px;color:var(--amber);">'+note+'</div>':'')
+      +(arr.length?'<details style="margin-top:4px;"><summary style="cursor:pointer;font-size:11px;color:var(--teal);">Show deals</summary><div style="margin-top:4px;max-height:220px;overflow:auto;">'+list+'</div></details>':'')
+      +'</div>'; };
+  const notes=[];
+  if(iAdd<0) notes.push('Invoice tracker has no <b>Date added</b> column, so New cannot be counted.');
+  if(!lr) notes.push('LOST tab link is not available, so Lost cannot be counted.');
+  if(lostUndated) notes.push(lostUndated+' older lost deal'+(lostUndated===1?'':'s')+' have no <i>Date marked lost</i> and are left out.');
+  if(iAdd>=0&&addedMissing) notes.push(addedMissing+' pipeline row'+(addedMissing===1?'':'s')+' have no Date added and are left out of New.');
+  const net=tot(NEW)-tot(LOST)-(iWon>=0?tot(WON):0);
+  const btn=n=>'<button onclick="setPipeHist('+n+')" style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:7px;cursor:pointer;border:1.5px solid '+(n===N?'var(--teal)':'rgba(15,184,184,.5)')+';background:'+(n===N?'rgba(15,184,184,.18)':'var(--bg3)')+';color:var(--teal);">'+n+'M</button>';
+  box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">'
+    +'<div><span class="ctitle">Pipeline movement</span> <span style="font-size:11px;color:var(--text3);">since '+dstr(start)+' '+start.getFullYear()+'</span></div>'
+    +'<div style="display:flex;gap:6px;align-items:center;"><span class="tl">Period</span>'+btn(1)+btn(3)+btn(6)+'</div></div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;">'
+    +card('New','var(--teal)',NEW,'')
+    +card('Lost','var(--coral)',LOST,'')
+    +card('Converted (won)','var(--green)',WON,iWon<0?(wonUndated?wonUndated+' won deal'+(wonUndated===1?'':'s')+' in the tracker; add a <b>Date won</b> column to count them by period.':'Add a <b>Date won</b> column to count conversions by period.'):(wonUndated?wonUndated+' won deal'+(wonUndated===1?'':'s')+' have no <b>Date won</b> and are left out.':''))
+    +'<div style="flex:1 1 180px;min-width:180px;border:1px solid var(--border2);border-radius:8px;padding:10px 12px;"><div class="tl" style="margin-bottom:4px;">Net change in open pipeline</div><div style="font-size:22px;font-weight:800;font-family:var(--mono);color:'+(net>=0?'var(--green)':'var(--coral)')+'">'+(net>=0?'+':'-')+fC(Math.abs(net)).replace('-','')+'</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">New − Lost'+(iWon>=0?' − Converted':'')+'</div></div>'
+    +'</div>'
+    +(notes.length?'<div style="margin-top:8px;font-size:11px;color:var(--amber);line-height:1.5;">'+notes.join('<br>')+'</div>':'');
+  box.style.display='block';
+}
+
 function pipeBannerHtml(){
   const D=window._pipeDelta; if(!D||D.empty) return '';
   const dd=iso=>new Date(iso+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
