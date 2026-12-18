@@ -1624,6 +1624,7 @@ const URLS = {
   cfa:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=286140871&single=true&output=csv',
   budV0:    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=983623975&single=true&output=csv',   // optional: published CSV link of the Budget 2026F_v0 tab (original plan). Used as the Target in Expenses by Category; falls back to Budget 2026F if empty
   lost:     'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=418452345&single=true&output=csv',   // LOST tab: lost opportunities, 'Date marked lost' in column A
+  payroll:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1394126486&single=true&output=csv',   // Payroll tab (per-person paid / rolling)
   cffFrozen: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=775407740&single=true&output=csv',   // optional: published CSV link of the frozen CF_f copy (values-only snapshot taken before a month is set to Actual)
   cff:      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=1467204008&single=true&output=csv',
   budBase:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRecJwmZ37UJBcjtITDI-Robu7NJXObhXUIkFSncXPfgaKKyWIwd21lLH3U9GtfVBmxr7iCTcUI3FVo/pub?gid=444496913&single=true&output=csv',
@@ -1715,6 +1716,7 @@ async function loadAllData(){
     processDB1(db1Rows);
     loadCashInForecastPeriodDefault();
     loadColChartDefault();
+    window._payrollRows = URLS.payroll ? await fetchCSV(URLS.payroll).catch(()=>null) : null;
     window._lostRows = URLS.lost ? await fetchCSV(URLS.lost).catch(()=>null) : null;
     processInvoices(invRows);
     try{ buildPipeHistory(); }catch(e){ console.warn('pipe history',e); }
@@ -1724,7 +1726,7 @@ async function loadAllData(){
     updateCfAsOf(); applyViewYearUI();
     setTimeout(buildScenChart,300); // after all data loaded
     setTimeout(updateRunwayCard,  50);  // after DB1 sets _db1Loans/_db1Taxes
-    document.getElementById('hDate').textContent='v207 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('hDate').textContent='v209 · Updated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     buildDSO();
     loadSafeData();   // non-critical: safe cash ledger + cash position (baseline for Last 2 Weeks)
   }catch(e){
@@ -3496,6 +3498,45 @@ function buildScenChart(){
 }
 
 // ── "Nov & Dec — paid vs still to pay" panel (latest closed month with pending accounts + the open month) ──
+
+// ── Payroll tab: who is paid and who is still rolling ─────────────────────────────
+// Actual section: a filled month cell (even "$ -") = paid; an empty cell = not paid yet → rolls.
+// Forecast section: gives the amount that rolls. Names are matched by the forecast row's first name.
+const PAYROLL_EXCLUDE=['rita'];     // first names left out of the rolling amount
+function payrollStatus(m){
+  const rows=window._payrollRows; if(!rows||!rows.length) return null;
+  const MNs=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const lab=k=>MNs[k%12]+"'"+(26+Math.floor(k/12));
+  const hi=rows.findIndex(r=>(r||[]).some(c=>(c||'').trim()==="Jan'26")); if(hi<0) return null;
+  const col=k=>rows[hi].findIndex(c=>(c||'').trim()===lab(k));
+  const cM=col(m), cN=col(m+1); if(cM<0) return null;
+  const fi=rows.findIndex(r=>(r[0]||'').trim()==='Payroll Forecast'); if(fi<0) return null;
+  const tok=n=>(n||'').toLowerCase().split(/[\s\/]+/).filter(t=>t.length>2);
+  const act=rows.slice(0,fi).filter(r=>(r[5]||'').trim()==='Actual');
+  const out=[]; let paid=0, roll=0, nextF=0;
+  rows.slice(fi).filter(r=>(r[5]||'').trim()==='Forecast').forEach(r=>{
+    const name=(r[0]||'').trim(), first=tok(name)[0]||''; if(!name) return;
+    if(PAYROLL_EXCLUDE.indexOf(first)>=0) return;
+    const fc=Math.abs(pv(r[cM]||'')), nx=cN>=0?Math.abs(pv(r[cN]||'')):0; nextF+=nx;
+    const a=act.find(x=>tok(x[0]).indexOf(first)>=0);
+    const cell=a?(a[cM]||'').trim():'', isPaid=cell!=='';
+    const amt=isPaid?Math.abs(pv(cell)):0;
+    if(!fc&&!amt) return;
+    if(isPaid) paid+=amt; else roll+=fc;
+    out.push({name,fc,paid:isPaid,amt});
+  });
+  return {rows:out,paid,roll,nextF,hasNext:cN>=0,lab:lab(m),labN:lab(m+1)};
+}
+function payrollPanelHtml(m){
+  const ps=payrollStatus(m); if(!ps||!ps.rows.length) return '';
+  const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const tr=ps.rows.map(r=>'<tr><td style="text-align:left">'+r.name+'</td><td>'+fC(r.fc)+'</td><td>'+(r.paid?'<span style="color:var(--green);font-weight:700">✓ paid</span> '+fC(r.amt):'<span style="color:var(--amber);font-weight:700">rolling</span> '+fC(r.fc))+'</td></tr>').join('');
+  let h='<div style="font-size:12px;font-weight:700;color:var(--teal);margin:14px 0 6px;">'+MN[m%12]+' salaries by person (from the Payroll tab)</div>'
+    +'<div style="overflow-x:auto"><table class="vt" style="min-width:420px"><thead><tr><th style="text-align:left">Person</th><th>Forecast</th><th>Status</th></tr></thead><tbody>'+tr
+    +'</tbody><tfoot><tr><td style="text-align:left"><strong>Total</strong></td><td>'+fC(ps.rows.reduce((a,r)=>a+r.fc,0))+'</td><td>paid <strong>'+fC(ps.paid)+'</strong> · rolling <strong style="color:var(--amber)">'+fC(ps.roll)+'</strong></td></tr></tfoot></table></div>';
+  if(ps.hasNext) h+='<div style="margin-top:8px;font-size:12px;line-height:1.7;color:var(--text2)">'+MN[(m+1)%12]+' payroll cash out if the rolling amount is still unpaid on 1 '+MN[(m+1)%12]+': <strong style="color:var(--text)">'+fC(ps.nextF)+'</strong> '+MN[(m+1)%12]+' forecast + <strong style="color:var(--amber)">'+fC(ps.roll)+'</strong> rolled over = <strong style="color:var(--coral)">'+fC(ps.nextF+ps.roll)+'</strong>. Transportation and other lines are not included.</div>';
+  return h;
+}
 function buildPendingMonths(){
   const card=document.getElementById('pend_card'), box=document.getElementById('pend_body'); if(!card||!box) return;
   const cr=window._cashRules, cfa=window._cfaRows, cff=window._cffRowsRaw, cash=window._cash||[], sm=window._scenMonthly||[];
@@ -3513,7 +3554,9 @@ function buildPendingMonths(){
   const sortKeys=(keys)=>keys.sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
   let html='';
   // ── Previous (closed) month — only while its accounts are pending ──
-  if(cr && cr.m===mPrev){
+  const released=!!(cr && cr.m===mPrev && cr.flag==='Actual');   // closed month confirmed: drop it from this panel (its payroll carry-over still shows in the open month)
+  const ttl=card.querySelector('.ctitle'); if(ttl) ttl.textContent=released?'Open month — what is paid and what is still to pay':'Unconfirmed months — what is paid and what is still to pay';
+  if(cr && cr.m===mPrev && !released){
     const A=readLines(cfa,mPrev), F=readLines(fz||cff,mPrev), E={}; (cr.est||[]).forEach(e=>E[e.line==='Subscriptions OP'?'Subscriptions OP':e.line]=e.amt);
     const keys=sortKeys(Array.from(new Set(Object.keys(A).concat(Object.keys(F)))).filter(k=>(A[k]||0)||(F[k]||0)));
     let tF=0,tA=0,tE=0;
@@ -3543,11 +3586,12 @@ function buildPendingMonths(){
   html+='<div style="font-size:12px;font-weight:700;color:var(--teal);margin:14px 0 6px;">'+MN[mCur]+" '26 — open month: paid so far vs still to pay</div>"
     +'<div style="overflow-x:auto"><table class="vt" style="min-width:640px"><thead><tr><th style="text-align:left">Line</th>'+th('Forecast')+th('Paid so far')+th('Still to pay')+'<th style="text-align:left">Note</th></tr></thead><tbody>'+rowsD.join('')
     +'</tbody><tfoot><tr><td style="text-align:left"><strong>Total cash out</strong></td>'+td(fC(tF))+td(fC(tP))+td('<strong>'+fC(stillTotal)+'</strong>')+'<td></td></tr></tfoot></table></div>';
+  html+=payrollPanelHtml(mCur);
   if(f.endBal!=null){
     const remIn=f.remIn||0;
     html+='<div style="margin-top:10px;font-size:12px;line-height:1.7;color:var(--text2)">Cash today <strong style="color:var(--text)">'+fC(f.todayCash)+'</strong> + still to collect <strong style="color:var(--teal)">'+fC(remIn)+'</strong> − still to pay <strong style="color:var(--coral)">'+fC(-(f.remOut||0))+'</strong> = <strong style="color:var(--text)">'+fC(f.endBal)+'</strong> end of '+MN[mCur]+'.</div>';
   }
-  html+='<div style="margin-top:6px;font-size:11px;color:var(--text3);line-height:1.5">'+(fz?'Closed-month forecasts come from the frozen CF_f copy. ':'')+'Anything already paid has left today\'s cash, so only the unpaid part is deducted from the '+MN[mCur]+' forecast.</div>';
+  html+='<div style="margin-top:6px;font-size:11px;color:var(--text3);line-height:1.5">'+(fz&&!released?'Closed-month forecasts come from the frozen CF_f copy. ':'')+'Anything already paid has left today\'s cash, so only the unpaid part is deducted from the '+MN[mCur]+' forecast.</div>';
   box.innerHTML=html; card.style.display='block';
 }
 
